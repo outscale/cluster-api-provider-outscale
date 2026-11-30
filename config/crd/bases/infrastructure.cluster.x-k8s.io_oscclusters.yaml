@@ -1279,47 +1279,46 @@ spec:
                   - oos
                   type: string
                 type: array
-              netPeering:
+              netPeerings:
                 description: The NetPeering configuration, required if the load balancer
                   is internal, and management and workload clusters are on separate
                   VPCs.
-                properties:
-                  enable:
-                    description: Create a NetPeering between the management and workload
-                      VPCs.
-                    type: boolean
-                  managementAccountId:
-                    description: The management cluster account ID (optional, fetched
-                      from the metadata server if not set).
-                    type: string
-                  managementCredentials:
-                    description: The credentials of the management cluster account.
-                      Required if management and workload cluster are not in the same
-                      account.
-                    properties:
-                      fromFile:
-                        description: Load credentials from this file instead of the
-                          env.
-                        type: string
-                      fromSecret:
-                        description: Load credentials from this secret instead of
-                          the env.
-                        type: string
-                      profile:
-                        description: Name of profile stored in file (unused when using
-                          fromSecret, "default" by default).
-                        type: string
-                    type: object
-                  managementNetId:
-                    description: The management cluster net ID (optional, fetched
-                      from the metadata server if not set).
-                    type: string
-                  managementSubnetId:
-                    description: By default, all subnets of managementNetId are routed
-                      to the netPeering. If set, only the specified subnet will be
-                      routed.
-                    type: string
-                type: object
+                items:
+                  properties:
+                    accountId:
+                      description: The remote cluster account ID (optional, only if
+                        different from workload cluster).
+                      type: string
+                    credentials:
+                      description: The credentials of the remote cluster account.
+                        Required if remote and local cluster are not in the same account.
+                      properties:
+                        fromFile:
+                          description: Load credentials from this file instead of
+                            the env.
+                          type: string
+                        fromSecret:
+                          description: Load credentials from this secret instead of
+                            the env.
+                          type: string
+                        profile:
+                          description: Name of profile stored in file (unused when
+                            using fromSecret, "default" by default).
+                          type: string
+                      type: object
+                    management:
+                      description: Fetch net and account from management metadata.
+                      type: boolean
+                    netId:
+                      description: The remote cluster net ID.
+                      type: string
+                    subnetId:
+                      description: By default, all subnets of the remote net are routed
+                        to the netPeering. If set, only the specified subnet will
+                        be routed.
+                      type: string
+                  type: object
+                type: array
               nets:
                 description: The Nets configuration
                 items:

@@ -2494,6 +2494,7 @@ func TestReconcileOSCCluster_Airgap(t *testing.T) {
 				mockCreateRouteTable("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", "Worker subnet for test-cluster-api/eu-west-2a", "rtb-kw"),
 				mockLinkRouteTable("rtb-kw", "subnet-kw"),
 
+				mockGetNet("vpc-mgmt", &osc.Net{IpRange: "10.1.0.0/16"}),
 				mockListNetPeerings("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", nil),
 				mockCreateNetPeering("vpc-foo", "vpc-mgmt", new("mgmt"), "9e1db9c4-bf0a-4583-8999-203ec002c520"),
 				mockAcceptNetPeering(),
@@ -2589,8 +2590,9 @@ func TestReconcileOSCCluster_Airgap(t *testing.T) {
 					{RouteTableId: "rtb-kw", LinkRouteTables: []osc.LinkRouteTable{{SubnetId: "subnet-kw"}}},
 				}),
 
+				mockGetNet("vpc-mgmt", &osc.Net{IpRange: "10.1.0.0/16"}),
 				mockListNetPeerings("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", []osc.NetPeering{
-					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNamePendingAcceptance}},
+					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt"), NetId: new("vpc-mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNamePendingAcceptance}},
 				}),
 				mockAcceptNetPeering(),
 				mockGetNetPeering("active"),
@@ -2684,8 +2686,9 @@ func TestReconcileOSCCluster_Airgap(t *testing.T) {
 					{RouteTableId: "rtb-kw", LinkRouteTables: []osc.LinkRouteTable{{SubnetId: "subnet-kw"}}},
 				}),
 
+				mockGetNet("vpc-mgmt", &osc.Net{IpRange: "10.1.0.0/16"}),
 				mockListNetPeerings("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", []osc.NetPeering{
-					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNameActive}},
+					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt"), NetId: new("vpc-mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNameActive}},
 				}),
 				mockGetNetPeering(osc.NetPeeringStateNameActive),
 				mockGetRouteTablesFromNet("vpc-mgmt", []osc.RouteTable{
@@ -2727,10 +2730,16 @@ func TestReconcileOSCCluster_Airgap(t *testing.T) {
 					{RouteTableId: "rtb-kw", LinkRouteTables: []osc.LinkRouteTable{{SubnetId: "subnet-kw"}}},
 				}),
 
+				mockGetNet("vpc-mgmt", &osc.Net{IpRange: "10.1.0.0/16"}),
 				mockListNetPeerings("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", []osc.NetPeering{
-					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNameActive}},
+					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt"), NetId: new("vpc-mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNameActive}},
 				}),
 				mockGetNetPeering(osc.NetPeeringStateNameActive),
+				mockGetRouteTablesFromNet("vpc-foo", []osc.RouteTable{
+					{RouteTableId: "rtb-public", Routes: []osc.Route{{NetPeeringId: new("np-foo")}}},
+					{RouteTableId: "rtb-kcp", Routes: []osc.Route{{NetPeeringId: new("np-foo")}}},
+					{RouteTableId: "rtb-kw", Routes: []osc.Route{{NetPeeringId: new("np-foo")}}},
+				}),
 				mockGetRouteTablesFromNet("vpc-mgmt", []osc.RouteTable{
 					{RouteTableId: "rtb-mgmt", Routes: []osc.Route{{DestinationIpRange: "10.0.0.0/16"}}},
 				}),
@@ -2753,8 +2762,9 @@ func TestReconcileOSCCluster_Airgap(t *testing.T) {
 					{RouteTableId: "rtb-kw", LinkRouteTables: []osc.LinkRouteTable{{SubnetId: "subnet-kw"}}},
 				}),
 
+				mockGetNet("vpc-mgmt", &osc.Net{IpRange: "10.1.0.0/16"}),
 				mockListNetPeerings("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", []osc.NetPeering{
-					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNameActive}},
+					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt"), NetId: new("vpc-mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNameActive}},
 				}),
 				mockGetNetPeering(osc.NetPeeringStateNameActive),
 				mockGetRouteTablesFromNet("vpc-mgmt", []osc.RouteTable{
@@ -4013,6 +4023,7 @@ func TestReconcileOSCCluster_Delete(t *testing.T) {
 			mockFuncs: []mockFunc{
 				mockGetLoadBalancer("test-cluster-api-k8s", nil),
 				mockListNets("9e1db9c4-bf0a-4583-8999-203ec002c520", nil),
+				mockGetNet("vpc-mgmt", &osc.Net{IpRange: "10.1.0.0/16"}),
 			},
 			assertDeleted: true,
 		},
