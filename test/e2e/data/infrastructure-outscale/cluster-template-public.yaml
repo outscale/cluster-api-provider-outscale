@@ -24,7 +24,7 @@ metadata:
   name: "${CLUSTER_NAME}"
 spec:
   subregions:
-   - ${OSC_SUBREGION_NAME}
+   - ${OSC_REGION}a
   loadBalancer:
     name: "${CLUSTER_NAME}-k8s"
 ---

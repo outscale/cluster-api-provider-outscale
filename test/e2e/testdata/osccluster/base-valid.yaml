@@ -33,3 +33,5 @@ spec:
             - tcp/80
           ipRanges:
             - 0.0.0.0/0
+  netPeerings:
+    - management: true

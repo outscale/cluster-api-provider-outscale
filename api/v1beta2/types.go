@@ -178,22 +178,25 @@ var DefaultNet = OscNet{
 	IpRange: "10.0.0.0/16",
 }
 
+// +kubebuilder:validation:AtMostOneOf:=management;netId
+// +kubebuilder:validation:AtMostOneOf:=management;accountId
 type OscNetPeering struct {
-	// Create a NetPeering between the management and workload VPCs.
+	// The credentials of the remote cluster account. Required if remote and local cluster are not in the same account.
 	// +optional
-	Enable bool `json:"enable,omitempty"`
-	// The credentials of the management cluster account. Required if management and workload cluster are not in the same account.
+	Credentials *OscCredentials `json:"credentials,omitempty,omitzero"`
+
+	// Fetch net and account from management metadata.
 	// +optional
-	ManagementCredentials OscCredentials `json:"managementCredentials,omitempty,omitzero"`
-	// The management cluster account ID (optional, fetched from the metadata server if not set).
+	Management bool `json:"management,omitempty"`
+	// The remote cluster net ID.
 	// +optional
-	ManagementAccountID string `json:"managementAccountId,omitempty"`
-	// The management cluster net ID (optional, fetched from the metadata server if not set).
+	NetID string `json:"netId,omitempty"`
+	// By default, all subnets of the remote net are routed to the netPeering. If set, only the specified subnet will be routed.
 	// +optional
-	ManagementNetID string `json:"managementNetId,omitempty"`
-	// By default, all subnets of managementNetId are routed to the netPeering. If set, only the specified subnet will be routed.
+	SubnetID string `json:"subnetId,omitempty"`
+	// The remote cluster account ID (optional, only if different from workload cluster).
 	// +optional
-	ManagementSubnetID string `json:"managementSubnetId,omitempty"`
+	AccountID *string `json:"accountId,omitempty"`
 }
 
 // +kubebuilder:validation:Enum:=api;directlink;eim;kms;lbu;oos
