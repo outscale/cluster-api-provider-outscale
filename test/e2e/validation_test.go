@@ -142,6 +142,9 @@ var _ = ginkgo.Describe("[e2e][validation][fast] Testing CRD validation", func()
 			{file: "testdata/osccluster/base-valid.yaml", update: func(doc *unstructured.Unstructured) error {
 				return unstructured.SetNestedStringSlice(doc.Object, []string{"10.0.0.0/8"}, "spec", "allowFromIPRanges")
 			}, valid: true},
+
+			{file: "testdata/osccluster/netpeering-valid.yaml", valid: true},
+			{file: "testdata/osccluster/netpeering-invalid.yaml"},
 		}
 		doTests(tts)
 	})

@@ -42,6 +42,10 @@ func OscClusterFuzzFunc(_ runtimeserializer.CodecFactory) []any {
 		spokeSetDisable,
 		spokeClusterRole,
 		hubClusterRole,
+		spokeNetPeering,
+		spokeCredentials,
+		hubCredentials,
+		hubCredentialsPointer,
 	}
 }
 
@@ -291,5 +295,36 @@ func hubClusterRole(in *infrastructurev1beta2.OscRole, c fuzz.Continue) {
 		*in = infrastructurev1beta2.RoleControlPlane
 	default:
 		*in = infrastructurev1beta2.RoleWorker
+	}
+}
+
+func spokeNetPeering(in *infrastructurev1beta1.OscNetPeering, c fuzz.Continue) {
+	c.FuzzNoCustom(in)
+	if !in.Enable {
+		*in = infrastructurev1beta1.OscNetPeering{}
+	}
+}
+
+func spokeCredentials(in *infrastructurev1beta1.OscCredentials, c fuzz.Continue) {
+	c.FuzzNoCustom(in)
+	if in.FromFile == "" {
+		in.Profile = ""
+	}
+}
+
+func hubCredentials(in *infrastructurev1beta2.OscCredentials, c fuzz.Continue) {
+	c.FuzzNoCustom(in)
+	if in.FromFile == "" {
+		in.Profile = ""
+	}
+}
+
+func hubCredentialsPointer(in **infrastructurev1beta2.OscCredentials, c fuzz.Continue) {
+	c.FuzzNoCustom(in)
+	if *in == nil {
+		return
+	}
+	if (*in).FromFile == "" && (*in).FromSecret == "" {
+		*in = nil
 	}
 }

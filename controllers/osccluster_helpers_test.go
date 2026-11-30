@@ -108,7 +108,7 @@ func patchNATIPFromPool(name string) patchOSCClusterFunc {
 
 func patchUseCredentials(c infrastructurev1beta2.OscCredentials) patchOSCClusterFunc {
 	return func(m *infrastructurev1beta2.OscCluster) {
-		m.Spec.Credentials = c
+		m.Spec.Credentials = &c
 	}
 }
 

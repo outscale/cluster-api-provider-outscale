@@ -15,6 +15,7 @@ import (
 	infrastructurev1beta1 "github.com/outscale/cluster-api-provider-outscale/api/v1beta1"
 	infrastructurev1beta2 "github.com/outscale/cluster-api-provider-outscale/api/v1beta2"
 	"github.com/outscale/cluster-api-provider-outscale/cloud/scope"
+	"github.com/outscale/cluster-api-provider-outscale/cloud/services"
 	"github.com/outscale/cluster-api-provider-outscale/cloud/services/net"
 	"github.com/outscale/cluster-api-provider-outscale/controllers"
 	"github.com/outscale/goutils/k8s/tags"
@@ -64,6 +65,10 @@ func runClusterTest(t *testing.T, tc testcase) {
 			Cloud: cs,
 		},
 		Cloud: cs,
+		Metadata: services.Metadata{
+			NetID:     "vpc-metadata",
+			AccountID: "account-metadata",
+		},
 	}
 	nsn := types.NamespacedName{
 		Namespace: oc.Namespace,
@@ -2418,6 +2423,7 @@ func TestReconcileOSCCluster_Airgap(t *testing.T) {
   }
 }`), 0o640)
 	require.NoError(t, err)
+
 	tcs := []testcase{
 		{
 			name:            "[v1beta2] creating an airgapped cluster",
@@ -2494,6 +2500,7 @@ func TestReconcileOSCCluster_Airgap(t *testing.T) {
 				mockCreateRouteTable("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", "Worker subnet for test-cluster-api/eu-west-2a", "rtb-kw"),
 				mockLinkRouteTable("rtb-kw", "subnet-kw"),
 
+				mockGetNet("vpc-mgmt", &osc.Net{IpRange: "10.1.0.0/16"}),
 				mockListNetPeerings("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", nil),
 				mockCreateNetPeering("vpc-foo", "vpc-mgmt", new("mgmt"), "9e1db9c4-bf0a-4583-8999-203ec002c520"),
 				mockAcceptNetPeering(),
@@ -2589,8 +2596,9 @@ func TestReconcileOSCCluster_Airgap(t *testing.T) {
 					{RouteTableId: "rtb-kw", LinkRouteTables: []osc.LinkRouteTable{{SubnetId: "subnet-kw"}}},
 				}),
 
+				mockGetNet("vpc-mgmt", &osc.Net{IpRange: "10.1.0.0/16"}),
 				mockListNetPeerings("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", []osc.NetPeering{
-					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNamePendingAcceptance}},
+					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt"), NetId: new("vpc-mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNamePendingAcceptance}},
 				}),
 				mockAcceptNetPeering(),
 				mockGetNetPeering("active"),
@@ -2684,8 +2692,9 @@ func TestReconcileOSCCluster_Airgap(t *testing.T) {
 					{RouteTableId: "rtb-kw", LinkRouteTables: []osc.LinkRouteTable{{SubnetId: "subnet-kw"}}},
 				}),
 
+				mockGetNet("vpc-mgmt", &osc.Net{IpRange: "10.1.0.0/16"}),
 				mockListNetPeerings("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", []osc.NetPeering{
-					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNameActive}},
+					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt"), NetId: new("vpc-mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNameActive}},
 				}),
 				mockGetNetPeering(osc.NetPeeringStateNameActive),
 				mockGetRouteTablesFromNet("vpc-mgmt", []osc.RouteTable{
@@ -2727,10 +2736,16 @@ func TestReconcileOSCCluster_Airgap(t *testing.T) {
 					{RouteTableId: "rtb-kw", LinkRouteTables: []osc.LinkRouteTable{{SubnetId: "subnet-kw"}}},
 				}),
 
+				mockGetNet("vpc-mgmt", &osc.Net{IpRange: "10.1.0.0/16"}),
 				mockListNetPeerings("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", []osc.NetPeering{
-					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNameActive}},
+					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt"), NetId: new("vpc-mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNameActive}},
 				}),
 				mockGetNetPeering(osc.NetPeeringStateNameActive),
+				mockGetRouteTablesFromNet("vpc-foo", []osc.RouteTable{
+					{RouteTableId: "rtb-public", Routes: []osc.Route{{NetPeeringId: new("np-foo")}}},
+					{RouteTableId: "rtb-kcp", Routes: []osc.Route{{NetPeeringId: new("np-foo")}}},
+					{RouteTableId: "rtb-kw", Routes: []osc.Route{{NetPeeringId: new("np-foo")}}},
+				}),
 				mockGetRouteTablesFromNet("vpc-mgmt", []osc.RouteTable{
 					{RouteTableId: "rtb-mgmt", Routes: []osc.Route{{DestinationIpRange: "10.0.0.0/16"}}},
 				}),
@@ -2753,8 +2768,9 @@ func TestReconcileOSCCluster_Airgap(t *testing.T) {
 					{RouteTableId: "rtb-kw", LinkRouteTables: []osc.LinkRouteTable{{SubnetId: "subnet-kw"}}},
 				}),
 
+				mockGetNet("vpc-mgmt", &osc.Net{IpRange: "10.1.0.0/16"}),
 				mockListNetPeerings("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", []osc.NetPeering{
-					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNameActive}},
+					{NetPeeringId: "np-foo", AccepterNet: osc.AccepterNet{AccountId: new("mgmt"), NetId: new("vpc-mgmt")}, State: osc.NetPeeringState{Name: osc.NetPeeringStateNameActive}},
 				}),
 				mockGetNetPeering(osc.NetPeeringStateNameActive),
 				mockGetRouteTablesFromNet("vpc-mgmt", []osc.RouteTable{
@@ -2767,6 +2783,114 @@ func TestReconcileOSCCluster_Airgap(t *testing.T) {
 					{RouteTableId: "rtb-kcp"},
 					{RouteTableId: "rtb-kw"},
 				}),
+			},
+		},
+		{
+			name:            "[v1beta2] netpeering can be based on management metadata",
+			clusterSpec:     "v1beta2/airgap-metadata",
+			clusterBaseSpec: "base",
+			mockFuncs: []mockFunc{
+				mockListNets("9e1db9c4-bf0a-4583-8999-203ec002c520", nil),
+				mockCreateNet("10.0.0.0/16", "9e1db9c4-bf0a-4583-8999-203ec002c520", "Net for test-cluster-api", "vpc-foo"),
+				mockGetSubnetFromNet("vpc-foo", "10.0.4.0/24", nil),
+				mockCreateSubnet(infrastructurev1beta2.OscSubnet{
+					IpRange:   "10.0.4.0/24",
+					Subregion: "eu-west-2a",
+					Roles:     []infrastructurev1beta2.OscRole{infrastructurev1beta2.RoleControlPlane},
+				}, "vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", "Controlplane subnet for test-cluster-api/eu-west-2a", "subnet-kcp"),
+				mockGetSubnetFromNet("vpc-foo", "10.0.3.0/24", nil),
+				mockCreateSubnet(infrastructurev1beta2.OscSubnet{
+					IpRange:   "10.0.3.0/24",
+					Subregion: "eu-west-2a",
+					Roles:     []infrastructurev1beta2.OscRole{infrastructurev1beta2.RoleWorker},
+				}, "vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", "Worker subnet for test-cluster-api/eu-west-2a", "subnet-kw"),
+				mockGetSubnetFromNet("vpc-foo", "10.0.2.0/24", nil),
+				mockCreateSubnet(infrastructurev1beta2.OscSubnet{
+					IpRange:   "10.0.2.0/24",
+					Subregion: "eu-west-2a",
+					Roles:     []infrastructurev1beta2.OscRole{infrastructurev1beta2.RoleLoadBalancer, infrastructurev1beta2.RoleBastion, infrastructurev1beta2.RoleNat},
+				}, "vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", "Public subnet for test-cluster-api/eu-west-2a", "subnet-public"),
+
+				mockGetSecurityGroupFromName("test-cluster-api-worker-9e1db9c4-bf0a-4583-8999-203ec002c520", nil),
+				mockCreateSecurityGroup("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", "test-cluster-api-worker-9e1db9c4-bf0a-4583-8999-203ec002c520",
+					"Worker securityGroup for test-cluster-api", "", []infrastructurev1beta2.OscRole{infrastructurev1beta2.RoleWorker}, "sg-kw"),
+				mockCreateSecurityGroupRule("sg-kw", "Inbound", "tcp", "10.0.3.0/24", 10250, 10250),
+				mockCreateSecurityGroupRule("sg-kw", "Inbound", "tcp", "10.0.4.0/24", 10250, 10250),
+				mockCreateSecurityGroupRule("sg-kw", "Inbound", "tcp", "10.0.4.0/24", 443, 443),
+				mockCreateSecurityGroupRule("sg-kw", "Inbound", "tcp", "10.0.4.0/24", 1024, 65535),
+
+				mockGetSecurityGroupFromName("test-cluster-api-controlplane-9e1db9c4-bf0a-4583-8999-203ec002c520", nil),
+				mockCreateSecurityGroup("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", "test-cluster-api-controlplane-9e1db9c4-bf0a-4583-8999-203ec002c520",
+					"Controlplane securityGroup for test-cluster-api", "", []infrastructurev1beta2.OscRole{infrastructurev1beta2.RoleControlPlane}, "sg-kcp"),
+				mockCreateSecurityGroupRule("sg-kcp", "Inbound", "tcp", "10.0.4.0/24", 10250, 10252),
+				mockCreateSecurityGroupRule("sg-kcp", "Inbound", "tcp", "10.0.0.0/16", 6443, 6443),
+				mockCreateSecurityGroupRule("sg-kcp", "Inbound", "tcp", "10.0.4.0/24", 2378, 2380),
+
+				mockGetSecurityGroupFromName("test-cluster-api-lb-9e1db9c4-bf0a-4583-8999-203ec002c520", nil),
+				mockCreateSecurityGroup("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", "test-cluster-api-lb-9e1db9c4-bf0a-4583-8999-203ec002c520",
+					"LB securityGroup for test-cluster-api", "", []infrastructurev1beta2.OscRole{infrastructurev1beta2.RoleLoadBalancer}, "sg-lb"),
+				mockCreateSecurityGroupRule("sg-lb", "Inbound", "tcp", "0.0.0.0/0", 6443, 6443),
+				mockCreateSecurityGroupRule("sg-lb", "Outbound", "tcp", "10.0.4.0/24", 6443, 6443),
+
+				mockGetSecurityGroupFromName("test-cluster-api-node-9e1db9c4-bf0a-4583-8999-203ec002c520", nil),
+				mockCreateSecurityGroup("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", "test-cluster-api-node-9e1db9c4-bf0a-4583-8999-203ec002c520",
+					"Node securityGroup for test-cluster-api", "OscK8sMainSG", []infrastructurev1beta2.OscRole{infrastructurev1beta2.RoleControlPlane, infrastructurev1beta2.RoleWorker}, "sg-node"),
+				mockCreateSecurityGroupRule("sg-node", "Inbound", "tcp", "10.0.0.0/16", 179, 179),
+				mockCreateSecurityGroupRule("sg-node", "Inbound", "udp", "10.0.0.0/16", 4789, 4789),
+				mockCreateSecurityGroupRule("sg-node", "Inbound", "udp", "10.0.0.0/16", 5473, 5473),
+				mockCreateSecurityGroupRule("sg-node", "Inbound", "udp", "10.0.0.0/16", 8285, 8285),
+				mockCreateSecurityGroupRule("sg-node", "Inbound", "udp", "10.0.0.0/16", 51820, 51821),
+				mockCreateSecurityGroupRule("sg-node", "Inbound", "4", "10.0.0.0/16", -1, -1),
+
+				mockCreateSecurityGroupRule("sg-node", "Inbound", "icmp", "10.0.0.0/16", 8, 8),
+				mockCreateSecurityGroupRule("sg-node", "Inbound", "tcp", "10.0.0.0/16", 4240, 4240),
+				mockCreateSecurityGroupRule("sg-node", "Inbound", "tcp", "10.0.0.0/16", 4244, 4244),
+				mockCreateSecurityGroupRule("sg-node", "Inbound", "udp", "10.0.0.0/16", 8472, 8472),
+				mockCreateSecurityGroupRule("sg-node", "Inbound", "udp", "10.0.0.0/16", 51871, 51871),
+
+				mockCreateSecurityGroupRule("sg-node", "Inbound", "tcp", "10.0.0.0/16", 30000, 32767),
+				mockCreateSecurityGroupRule("sg-node", "Outbound", "-1", "0.0.0.0/0", -1, -1),
+				mockCreateSecurityGroupRule("sg-node", "Outbound", "-1", "10.0.0.0/16", -1, -1),
+
+				mockGetRouteTablesFromNet("vpc-foo", nil),
+				mockCreateRouteTable("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", "Public subnet for test-cluster-api/eu-west-2a", "rtb-public"),
+				mockLinkRouteTable("rtb-public", "subnet-public"),
+				mockCreateRouteTable("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", "Controlplane subnet for test-cluster-api/eu-west-2a", "rtb-kcp"),
+				mockLinkRouteTable("rtb-kcp", "subnet-kcp"),
+				mockCreateRouteTable("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", "Worker subnet for test-cluster-api/eu-west-2a", "rtb-kw"),
+				mockLinkRouteTable("rtb-kw", "subnet-kw"),
+
+				mockGetNet("vpc-metadata", &osc.Net{IpRange: "10.1.0.0/16"}),
+				mockListNetPeerings("vpc-foo", "9e1db9c4-bf0a-4583-8999-203ec002c520", nil),
+				mockCreateNetPeering("vpc-foo", "vpc-metadata", new("account-metadata"), "9e1db9c4-bf0a-4583-8999-203ec002c520"),
+				mockAcceptNetPeering(),
+				mockGetNetPeering("active"),
+				mockGetRouteTablesFromNet("vpc-metadata", []osc.RouteTable{
+					{RouteTableId: "rtb-metadata", LinkRouteTables: []osc.LinkRouteTable{{SubnetId: "subnet-public"}}},
+				}),
+				mockGetNet("vpc-metadata", &osc.Net{IpRange: "10.1.0.0/16"}),
+				mockCreateRoute("rtb-metadata", "10.0.0.0/16", "np-foo", "netPeering"),
+				mockGetRouteTablesFromNet("vpc-foo", []osc.RouteTable{
+					{RouteTableId: "rtb-public", LinkRouteTables: []osc.LinkRouteTable{{SubnetId: "subnet-public"}}},
+					{RouteTableId: "rtb-kcp", LinkRouteTables: []osc.LinkRouteTable{{SubnetId: "subnet-kcp"}}},
+					{RouteTableId: "rtb-kw", LinkRouteTables: []osc.LinkRouteTable{{SubnetId: "subnet-kw"}}},
+				}),
+				mockCreateRoute("rtb-public", "10.1.0.0/16", "np-foo", "netPeering"),
+				mockCreateRoute("rtb-kcp", "10.1.0.0/16", "np-foo", "netPeering"),
+				mockCreateRoute("rtb-kw", "10.1.0.0/16", "np-foo", "netPeering"),
+
+				mockGetRouteTablesFromNet("vpc-foo", []osc.RouteTable{
+					{RouteTableId: "rtb-public", LinkRouteTables: []osc.LinkRouteTable{{SubnetId: "subnet-public"}}},
+					{RouteTableId: "rtb-kcp", LinkRouteTables: []osc.LinkRouteTable{{SubnetId: "subnet-kcp"}}},
+					{RouteTableId: "rtb-kw", LinkRouteTables: []osc.LinkRouteTable{{SubnetId: "subnet-kw"}}},
+				}),
+				mockGetNetAccessPoint("vpc-foo", "api", nil),
+				mockCreateNetAccessPoint("vpc-foo", "api", "9e1db9c4-bf0a-4583-8999-203ec002c520", []string{"rtb-kw", "rtb-kcp"}),
+
+				mockGetLoadBalancer("test-cluster-api-k8s", nil),
+				mockCreateLoadBalancer("test-cluster-api-k8s", "internet-facing", "subnet-public", "sg-lb"),
+				mockConfigureHealthCheck("test-cluster-api-k8s"),
+				mockCreateLoadBalancerTag("test-cluster-api-k8s", "test-cluster-api-k8s-9e1db9c4-bf0a-4583-8999-203ec002c520"),
 			},
 		},
 	}
@@ -4013,6 +4137,7 @@ func TestReconcileOSCCluster_Delete(t *testing.T) {
 			mockFuncs: []mockFunc{
 				mockGetLoadBalancer("test-cluster-api-k8s", nil),
 				mockListNets("9e1db9c4-bf0a-4583-8999-203ec002c520", nil),
+				mockGetNet("vpc-mgmt", &osc.Net{IpRange: "10.1.0.0/16"}),
 			},
 			assertDeleted: true,
 		},

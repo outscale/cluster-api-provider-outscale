@@ -18,33 +18,17 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log"
 )
 
-func getTenant(ctx context.Context, cl client.Client, c services.Servicer, cluster *infrastructurev1beta2.OscCluster) (tenant.Tenant, error) {
+func getTenant(ctx context.Context, cl client.Client, c services.Servicer, cluster *infrastructurev1beta2.OscCluster, creds *infrastructurev1beta2.OscCredentials) (tenant.Tenant, error) {
 	logger := log.FromContext(ctx).V(4)
 	switch {
-	case cluster.Spec.Credentials.FromFile != "":
-		logger.Info("Using tenant from file", "file", cluster.Spec.Credentials.FromFile, "profile", cluster.Spec.Credentials.Profile)
-		return tenant.FromFile(cluster.Spec.Credentials.FromFile, cluster.Spec.Credentials.Profile)
-	case cluster.Spec.Credentials.FromSecret != "":
-		logger.Info("Using tenant from secret", "secret", cluster.Spec.Credentials.FromSecret)
-		return getTenantFromSecret(ctx, cl, cluster.Spec.Credentials.FromSecret, cluster.Namespace)
-	default:
-		logger.Info("Using default tenant")
-		return c.DefaultTenant()
-	}
-}
-
-func getMgmtTenant(ctx context.Context, cl client.Client, c services.Servicer, cluster *infrastructurev1beta2.OscCluster) (tenant.Tenant, error) {
-	logger := log.FromContext(ctx).V(4)
-	creds := cluster.Spec.NetPeering.ManagementCredentials
-	switch {
-	case creds.FromFile != "":
-		logger.Info("Using tenant from file for management cluster", "file", creds.FromFile, "profile", creds.Profile)
+	case creds != nil && creds.FromFile != "":
+		logger.Info("Using tenant from file", "file", creds.FromFile, "profile", creds.Profile)
 		return tenant.FromFile(creds.FromFile, creds.Profile)
-	case creds.FromSecret != "":
-		logger.Info("Using tenant from secret for management cluster", "secret", creds.FromSecret)
+	case creds != nil && creds.FromSecret != "":
+		logger.Info("Using tenant from secret", "secret", creds.FromSecret)
 		return getTenantFromSecret(ctx, cl, creds.FromSecret, cluster.Namespace)
 	default:
-		logger.Info("Using default tenant for management cluster")
+		logger.Info("Using default tenant")
 		return c.DefaultTenant()
 	}
 }

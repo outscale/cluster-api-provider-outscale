@@ -20,10 +20,9 @@ spec:
     name: test-cluster-api-k8s
   disable:
     internet: true
-  netPeering:
-    enable: true
-    managementAccountId: "mgmt"
-    managementNetId: "vpc-mgmt"
+  netPeerings:
+  - accountId: "mgmt"
+    netId: "vpc-mgmt"
   netAccessPoints:
     - api
   subregions:

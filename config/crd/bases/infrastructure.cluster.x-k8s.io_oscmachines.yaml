@@ -595,6 +595,13 @@ spec:
               vm:
                 description: The configuration of the VM to deploy
                 properties:
+                  allocationMode:
+                    description: The way nodes will be allocated in subregions and
+                      nets (leastNodes or random; by default, leastNodes).
+                    enum:
+                    - leastNodes
+                    - random
+                    type: string
                   description:
                     type: string
                   fGPU:
@@ -666,13 +673,6 @@ spec:
                           type: string
                       type: object
                     type: array
-                  subregionMode:
-                    description: The way nodes will be allocated in subregions (leastNodes
-                      or random; by default, leastNodes).
-                    enum:
-                    - leastNodes
-                    - random
-                    type: string
                   subregions:
                     description: The subregions where the machines needs to be placed.
                       If empty, the subregions defined at cluster level will be used.

@@ -23,7 +23,7 @@ func OscReplaceName(name string) string {
 type OscClusterSpec struct {
 	// Credentials to use to build this cluster
 	// +optional
-	Credentials OscCredentials `json:"credentials,omitempty,omitzero"`
+	Credentials *OscCredentials `json:"credentials,omitempty,omitzero"`
 	// Reuse externally managed resources ?
 	// +optional
 	UseExisting OscReuse `json:"useExisting,omitempty,omitzero"`
@@ -35,11 +35,12 @@ type OscClusterSpec struct {
 	LoadBalancer OscLoadBalancer `json:"loadBalancer,omitempty,omitzero"`
 	// The Nets configuration
 	// +optional
-	// +kubebuilder:validation:MaxItems=15
+	// +kubebuilder:validation:MaxItems=10
 	Nets []OscNet `json:"nets,omitempty,omitzero"`
 	// The NetPeering configuration, required if the load balancer is internal, and management and workload clusters are on separate VPCs.
 	// +optional
-	NetPeering OscNetPeering `json:"netPeering,omitempty,omitzero"`
+	// +kubebuilder:validation:MaxItems=10
+	NetPeerings []OscNetPeering `json:"netPeerings,omitempty,omitzero"`
 	// The NetAccessPoints configuration, required if internet is disabled.
 	// +optional
 	NetAccessPoints []OscNetAccessPointService `json:"netAccessPoints,omitempty"`

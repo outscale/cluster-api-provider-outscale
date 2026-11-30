@@ -7,7 +7,6 @@ package controllers
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net"
 	"slices"
@@ -21,37 +20,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 )
-
-func (r *OscClusterReconciler) getManagementRouteTablesAndIPRange(ctx context.Context, mgmtSvc cloudnet.Servicer, clusterScope *scope.ClusterScope) ([]osc.RouteTable, string, error) {
-	if !clusterScope.GetSpec().NetPeering.Enable {
-		return nil, "", nil
-	}
-	netId := r.getMgmtNetID(clusterScope)
-	rtbls, err := mgmtSvc.GetRouteTablesFromNet(ctx, netId)
-	if err != nil {
-		return nil, "", fmt.Errorf("find mgmt route tables: %w", err)
-	}
-	subnetId := clusterScope.GetSpec().NetPeering.ManagementSubnetID
-	if subnetId == "" {
-		n, err := mgmtSvc.GetNet(ctx, netId)
-		if err != nil {
-			return nil, "", fmt.Errorf("get mgmt net: %w", err)
-		}
-		return rtbls, n.IpRange, nil
-	}
-	sn, err := mgmtSvc.GetSubnet(ctx, subnetId)
-	if err != nil {
-		return nil, "", fmt.Errorf("get mgmt subnet: %w", err)
-	}
-	for _, rtbl := range rtbls {
-		if slices.ContainsFunc(rtbl.LinkRouteTables, func(l osc.LinkRouteTable) bool {
-			return l.SubnetId == subnetId
-		}) {
-			return []osc.RouteTable{rtbl}, sn.IpRange, nil
-		}
-	}
-	return nil, "", errors.New("no routing table are linked to managementSubnetId")
-}
 
 // reconcileNetPeeringRoutes reconcile the NetPeering routes.
 func (r *OscClusterReconciler) reconcileNetPeeringRoutes(ctx context.Context, clusterScope *scope.ClusterScope) Result {
@@ -73,26 +41,23 @@ func (r *OscClusterReconciler) reconcileNetPeeringRoutes(ctx context.Context, cl
 	}
 
 	svc := r.Cloud.Net(clusterScope.Tenant)
-	mgmt, err := getMgmtTenant(ctx, r.Client, r.Cloud, clusterScope.OscCluster)
-	if err != nil {
-		return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("get mgmt credentials: %w", err)}
-	}
-	mgmtSvc := r.Cloud.Net(mgmt)
-	mgmtRtbls, mgmtIPRange, err := r.getManagementRouteTablesAndIPRange(ctx, mgmtSvc, clusterScope)
-	if err != nil {
-		return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("list mgmt route tables: %w", err)}
-	}
-	spokeIpRange := func(spec netPeering) string {
-		if spec.management {
-			return mgmtIPRange
-		}
-		return spec.ipRange
-	}
 	hubIpRange := netSpec.IpRange
+	hubRtbls, err := svc.GetRouteTablesFromNet(ctx, hubNetId)
+	if err != nil {
+		return Result{Status: ResultStatusUnknown, Error: fmt.Errorf("list hub route tables: %w", err)}
+	}
 
-	netPeerings := r.listNetPeerings(clusterScope)
-	for _, spec := range netPeerings {
-		np, err := r.Tracker.getNetPeering(ctx, clusterScope, spec.management, spec.ipRange)
+	specs, err := r.listNetPeerings(ctx, clusterScope, false)
+	if err != nil {
+		return Result{Status: ResultStatusUnknown, Error: fmt.Errorf("normalize: %w", err)}
+	}
+	spokeRanges := lo.Map(specs, func(spec netPeeringScope, _ int) string { return spec.IPRange })
+	for _, spec := range specs {
+		if spec.NetID == "" {
+			log.V(3).Info("Skipping netpeering without netID")
+			continue
+		}
+		np, err := r.Tracker.getNetPeering(ctx, clusterScope, spec.NetID)
 		if err != nil {
 			return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("get netpeering: %w", err)}
 		}
@@ -121,47 +86,38 @@ func (r *OscClusterReconciler) reconcileNetPeeringRoutes(ctx context.Context, cl
 		}
 
 		// Add all routes to spoke route table
-		spokeSvc := svc
-		if spec.management {
-			spokeSvc = mgmtSvc
+		spokeRtbls, err := spec.spokeSvc.GetRouteTablesFromNet(ctx, spec.NetID)
+		if err != nil {
+			return Result{Status: ResultStatusUnknown, Error: fmt.Errorf("list spoke route tables: %w", err)}
 		}
-		spokeRtbls := mgmtRtbls
-		if !spec.management {
-			spokeNetID, err := r.Tracker.getNetId(ctx, spec.ipRange, clusterScope)
-			if err != nil {
-				return Result{Status: ResultStatusUnknown, Error: fmt.Errorf("get spoke net: %w", err)}
-			}
-			spokeRtbls, err = svc.GetRouteTablesFromNet(ctx, spokeNetID)
-			if err != nil {
-				return Result{Status: ResultStatusUnknown, Error: fmt.Errorf("list spoke route tables: %w", err)}
-			}
+
+		// filter subnet range if set
+		if spec.SubnetID != "" {
+			spokeRtbls = lo.Filter(spokeRtbls, func(rtbl osc.RouteTable, _ int) bool {
+				return slices.ContainsFunc(rtbl.LinkRouteTables, func(l osc.LinkRouteTable) bool {
+					return l.SubnetId == spec.SubnetID
+				})
+			})
 		}
-		// Add route to hub in spoke route table
+		// Add routes to spoke route tables
 		for _, mgmtRtbl := range spokeRtbls {
-			if err := checkRoute("spoke", mgmtRtbl, hubIpRange, spokeSvc); err != nil {
+			// Add route to hub
+			if err := checkRoute("spoke", mgmtRtbl, hubIpRange, spec.spokeSvc); err != nil {
 				return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("spoke to hub route: %w", err)}
 			}
-		}
-		// Add routes to other spokes in spoke route table
-		spokeRange := spokeIpRange(spec)
-		for _, spec := range netPeerings {
-			destRange := spokeIpRange(spec)
-			if destRange == spokeRange {
-				continue
-			}
-			for _, mgmtRtbl := range spokeRtbls {
-				if err := checkRoute("spoke", mgmtRtbl, destRange, spokeSvc); err != nil {
+			// Add routes to other spokes
+			for _, spokeRange := range spokeRanges {
+				if spokeRange == spec.IPRange {
+					continue
+				}
+				if err := checkRoute("spoke", mgmtRtbl, spokeRange, spec.spokeSvc); err != nil {
 					return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("spoke to spoke route: %w", err)}
 				}
 			}
 		}
 		// Add routes to spoke in hub route tables
-		rtbls, err := svc.GetRouteTablesFromNet(ctx, hubNetId)
-		if err != nil {
-			return Result{Status: ResultStatusUnknown, Error: fmt.Errorf("list hub route tables: %w", err)}
-		}
-		for _, rtbl := range rtbls {
-			if err := checkRoute("hub", rtbl, spokeRange, svc); err != nil {
+		for _, rtbl := range hubRtbls {
+			if err := checkRoute("hub", rtbl, spec.IPRange, svc); err != nil {
 				return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("hub to spoke route: %w", err)}
 			}
 		}
@@ -178,37 +134,42 @@ func (r *OscClusterReconciler) reconcileDeleteNetPeeringRoutes(ctx context.Conte
 		return Result{Status: ResultStatusOK}
 	}
 
-	npId, err := r.Tracker.getNetPeeringId(ctx, clusterScope, true, "")
-	switch {
-	case IsNotFound(err):
-		return Result{Status: ResultStatusOK}
-	case err != nil:
-		return Result{Status: ResultStatusUnknown, Error: fmt.Errorf("get existing: %w", err)}
+	// no need to drop routes from internal route tables, they will be deleted
+	specs, err := r.listNetPeerings(ctx, clusterScope, true)
+	if err != nil {
+		return Result{Status: ResultStatusUnknown, Error: fmt.Errorf("normalize: %w", err)}
 	}
+	for _, spec := range specs {
+		if spec.NetID == "" {
+			log.V(3).Info("Skipping netpeering without netID")
+			continue
+		}
 
-	mgmt, err := getMgmtTenant(ctx, r.Client, r.Cloud, clusterScope.OscCluster)
-	if err != nil {
-		return Result{Status: ResultStatusUnknown, Error: fmt.Errorf("cannot get mgmt credentials: %w", err)}
-	}
-	mgmtSvc := r.Cloud.Net(mgmt)
-	// remove routes from management route tables
-	mgmtRtbls, _, err := r.getManagementRouteTablesAndIPRange(ctx, mgmtSvc, clusterScope)
-	if err != nil {
-		return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("list mgmt route tables: %w", err)}
-	}
-	for _, mgmtRtbl := range mgmtRtbls {
-		for _, r := range mgmtRtbl.Routes {
-			if ptr.From(r.NetPeeringId) != npId {
-				continue
-			}
-			log.V(3).Info("Deleting management route to netPeering", "routeTableId", mgmtRtbl.RouteTableId, "IPRange", r.DestinationIpRange)
-			err = mgmtSvc.DeleteRoute(ctx, r.DestinationIpRange, mgmtRtbl.RouteTableId)
-			if err != nil {
-				return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("delete mgmt route: %w", err)}
+		npId, err := r.Tracker.getNetPeeringId(ctx, clusterScope, spec.NetID)
+		switch {
+		case IsNotFound(err):
+			return Result{Status: ResultStatusOK}
+		case err != nil:
+			return Result{Status: ResultStatusUnknown, Error: fmt.Errorf("get existing: %w", err)}
+		}
+
+		spokeRtbls, err := spec.spokeSvc.GetRouteTablesFromNet(ctx, spec.NetID)
+		if err != nil {
+			return Result{Status: ResultStatusUnknown, Error: fmt.Errorf("list spoke route tables: %w", err)}
+		}
+		for _, mgmtRtbl := range spokeRtbls {
+			for _, r := range mgmtRtbl.Routes {
+				if ptr.From(r.NetPeeringId) != npId {
+					continue
+				}
+				log.V(3).Info("Deleting spoke route to netPeering", "routeTableId", mgmtRtbl.RouteTableId, "IPRange", r.DestinationIpRange)
+				err = spec.spokeSvc.DeleteRoute(ctx, r.DestinationIpRange, mgmtRtbl.RouteTableId)
+				if err != nil {
+					return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("delete mgmt route: %w", err)}
+				}
 			}
 		}
 	}
-
 	return Result{Status: ResultStatusOK}
 }
 
