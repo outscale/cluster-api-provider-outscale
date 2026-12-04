@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	infrastructurev1beta2 "github.com/outscale/cluster-api-provider-outscale/api/v1beta2"
+	"github.com/outscale/goutils/sdk/ptr"
 	"github.com/outscale/osc-sdk-go/v3/pkg/osc"
 	"github.com/samber/lo"
 	utilconversion "sigs.k8s.io/cluster-api/util/conversion"
@@ -64,7 +65,6 @@ func (src *OscClusterSpec) ConvertTo(dst *infrastructurev1beta2.OscClusterSpec) 
 	*dst = infrastructurev1beta2.OscClusterSpec{
 		ControlPlaneEndpoint: src.ControlPlaneEndpoint,
 
-		Credentials: infrastructurev1beta2.OscCredentials(src.Credentials),
 		UseExisting: infrastructurev1beta2.OscReuse(srcNet.UseExisting),
 		Disable: infrastructurev1beta2.OscDisable{
 			Internet:     lo.Contains(srcNet.Disable, DisableInternet),
@@ -87,13 +87,6 @@ func (src *OscClusterSpec) ConvertTo(dst *infrastructurev1beta2.OscClusterSpec) 
 				Timeout:            srcNet.LoadBalancer.HealthCheck.Timeout,
 				UnhealthyThreshold: srcNet.LoadBalancer.HealthCheck.UnhealthyThreshold,
 			},
-		},
-		NetPeering: infrastructurev1beta2.OscNetPeering{
-			Enable:                srcNet.NetPeering.Enable,
-			ManagementCredentials: infrastructurev1beta2.OscCredentials(srcNet.NetPeering.ManagementCredentials),
-			ManagementAccountID:   srcNet.NetPeering.ManagementAccountID,
-			ManagementNetID:       srcNet.NetPeering.ManagementNetID,
-			ManagementSubnetID:    srcNet.NetPeering.ManagementSubnetID,
 		},
 		NetAccessPoints: lo.Map(srcNet.NetAccessPoints, func(src OscNetAccessPointService, _ int) infrastructurev1beta2.OscNetAccessPointService {
 			return infrastructurev1beta2.OscNetAccessPointService(src)
@@ -167,6 +160,22 @@ func (src *OscClusterSpec) ConvertTo(dst *infrastructurev1beta2.OscClusterSpec) 
 			}
 		}),
 	}
+	if src.Credentials.FromFile != "" || src.Credentials.FromSecret != "" {
+		dst.Credentials = new(infrastructurev1beta2.OscCredentials(src.Credentials))
+	}
+	if src.Network.NetPeering.Enable {
+		dst.NetPeerings = []infrastructurev1beta2.OscNetPeering{{
+			Credentials: new(infrastructurev1beta2.OscCredentials(srcNet.NetPeering.ManagementCredentials)),
+			NetID:       srcNet.NetPeering.ManagementNetID,
+			SubnetID:    srcNet.NetPeering.ManagementSubnetID,
+		}}
+		if srcNet.NetPeering.ManagementAccountID != "" {
+			dst.NetPeerings[0].AccountID = &srcNet.NetPeering.ManagementAccountID
+		}
+		if srcNet.NetPeering.ManagementNetID == "" {
+			dst.NetPeerings[0].Management = true
+		}
+	}
 	if !srcNet.Net.IsZero() || len(srcNet.Subnets) > 0 {
 		dst.Nets = []infrastructurev1beta2.OscNet{{
 			Description: srcNet.Net.Name,
@@ -192,16 +201,23 @@ func (src *OscClusterSpec) ConvertTo(dst *infrastructurev1beta2.OscClusterSpec) 
 }
 
 func (dst *OscClusterSpec) ConvertFrom(src *infrastructurev1beta2.OscClusterSpec) error {
-	if len(src.Nets) > 1 {
-		return errors.New("clusters with 2+ nets cannot be converted to v1beta1")
-	}
 	var err error
-	var srcNet infrastructurev1beta2.OscNet
+	var (
+		srcNet infrastructurev1beta2.OscNet
+		dstNet OscNet
+	)
 	if len(src.Nets) > 0 {
 		srcNet = src.Nets[0]
+		dstNet = OscNet{
+			Name:       srcNet.Description,
+			IpRange:    srcNet.IpRange,
+			ResourceId: srcNet.ResourceId,
+		}
 	}
 	dst.ControlPlaneEndpoint = src.ControlPlaneEndpoint
-	dst.Credentials = OscCredentials(src.Credentials)
+	if src.Credentials != nil {
+		dst.Credentials = OscCredentials(*src.Credentials)
+	}
 	dst.Network = OscNetwork{
 		UseExisting: OscReuse(src.UseExisting),
 		LoadBalancer: OscLoadBalancer{
@@ -222,18 +238,7 @@ func (dst *OscClusterSpec) ConvertFrom(src *infrastructurev1beta2.OscClusterSpec
 				UnhealthyThreshold: src.LoadBalancer.HealthCheck.UnhealthyThreshold,
 			},
 		},
-		Net: OscNet{
-			Name:       srcNet.Description,
-			IpRange:    srcNet.IpRange,
-			ResourceId: srcNet.ResourceId,
-		},
-		NetPeering: OscNetPeering{
-			Enable:                src.NetPeering.Enable,
-			ManagementCredentials: OscCredentials(src.NetPeering.ManagementCredentials),
-			ManagementAccountID:   src.NetPeering.ManagementAccountID,
-			ManagementNetID:       src.NetPeering.ManagementNetID,
-			ManagementSubnetID:    src.NetPeering.ManagementSubnetID,
-		},
+		Net: dstNet,
 		NetAccessPoints: lo.Map(src.NetAccessPoints, func(src infrastructurev1beta2.OscNetAccessPointService, _ int) OscNetAccessPointService {
 			return OscNetAccessPointService(src)
 		}),
@@ -339,6 +344,16 @@ func (dst *OscClusterSpec) ConvertFrom(src *infrastructurev1beta2.OscClusterSpec
 	if src.Disable.Loadbalancer {
 		dst.Network.Disable = append(dst.Network.Disable, DisableLB)
 	}
+	if len(src.NetPeerings) > 0 {
+		srcNetPeering := src.NetPeerings[0]
+		dst.Network.NetPeering = OscNetPeering{
+			Enable:                true,
+			ManagementCredentials: OscCredentials(ptr.From(srcNetPeering.Credentials)),
+			ManagementAccountID:   ptr.From(srcNetPeering.AccountID),
+			ManagementNetID:       srcNetPeering.NetID,
+			ManagementSubnetID:    srcNetPeering.SubnetID,
+		}
+	}
 	return err
 }
 
@@ -360,7 +375,6 @@ func (src *OscCluster) ConvertStatusTo(dst *infrastructurev1beta2.OscCluster) er
 	dst.Status.LegacyResources = new(infrastructurev1beta2.OscClusterResources(srcRsrcs))
 	dstRsrcs := &dst.Status.Resources
 	dstRsrcs.Bastion = srcRsrcs.Bastion
-	dstRsrcs.NetPeering = srcRsrcs.NetPeering
 	dstRsrcs.Subnet = srcRsrcs.Subnet
 	dstRsrcs.NetAccessPoint = srcRsrcs.NetAccessPoint
 	dstRsrcs.SecurityGroup = srcRsrcs.SecurityGroup
@@ -400,6 +414,13 @@ func (src *OscCluster) ConvertStatusTo(dst *infrastructurev1beta2.OscCluster) er
 			}
 		}
 	}
+	if srcRsrcs.NetPeering != nil && src.Spec.Network.NetPeering.Enable {
+		dstRsrcs.NetPeering = make(map[string]string, len(srcRsrcs.NetPeering))
+		np, found := srcRsrcs.NetPeering[DefaultResourceKey]
+		if found {
+			dstRsrcs.NetPeering[src.Spec.Network.NetPeering.ManagementNetID] = np
+		}
+	}
 	return nil
 }
 
@@ -435,6 +456,12 @@ func (src *OscCluster) ConvertTo(dstRaw conversion.Hub) error {
 	}
 	dst.Spec.Keypair = restored.Spec.Keypair
 	dst.Status.Resources = restored.Status.Resources
+	if len(restored.Spec.Nets) > 1 {
+		dst.Spec.Nets = restored.Spec.Nets
+	}
+	if len(restored.Spec.NetPeerings) > 0 {
+		dst.Spec.NetPeerings = restored.Spec.NetPeerings
+	}
 	return nil
 }
 

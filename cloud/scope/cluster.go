@@ -317,6 +317,10 @@ func (s *ClusterScope) getAdditionalRules(roles ...infrastructurev1beta2.OscRole
 	return nil
 }
 
+func (s *ClusterScope) HasNetPeering() bool {
+	return len(s.GetSpec().NetPeerings) > 0 || len(s.GetSpec().Nets) > 1
+}
+
 // GetSecurityGroups returns the list of all security groups for the cluster.
 func (s *ClusterScope) GetSecurityGroups() []infrastructurev1beta2.OscSecurityGroup {
 	if len(s.OscCluster.Spec.SecurityGroups) > 0 {
