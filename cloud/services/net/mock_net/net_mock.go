@@ -14,7 +14,7 @@ import (
 	reflect "reflect"
 
 	v1beta2 "github.com/outscale/cluster-api-provider-outscale/api/v1beta2"
-	osc "github.com/outscale/osc-sdk-go/v3/pkg/osc"
+	osc "github.com/outscale/osc-sdk-go/services/osc/v3"
 	gomock "go.uber.org/mock/gomock"
 )
 

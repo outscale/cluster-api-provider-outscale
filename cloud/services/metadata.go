@@ -78,6 +78,7 @@ func MetadataResolver() endpoints.ResolverFunc {
 		}, nil
 	}
 }
+
 func addHandlers(h *request.Handlers) {
 	h.Build.PushFrontNamed(request.NamedHandler{
 		Name: "cluster-api-provider-outscale/user-agent",

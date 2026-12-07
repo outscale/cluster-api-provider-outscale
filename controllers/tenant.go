@@ -58,9 +58,14 @@ func getTenantFromSecret(ctx context.Context, cl client.Client, name, ns string)
 	if err != nil {
 		return nil, fmt.Errorf("tenant from secret: %w", err)
 	}
-	return tenant.FromProfile(&profile.Profile{
-		AccessKey: string(secret.Data["access_key"]),
-		SecretKey: string(secret.Data["secret_key"]),
-		Region:    string(secret.Data["region"]),
+	p, err := profile.NewWith(func(o *profile.Options) error {
+		o.Overrides.AccessKey = string(secret.Data["access_key"])
+		o.Overrides.SecretKey = string(secret.Data["secret_key"])
+		o.Overrides.Region = string(secret.Data["region"])
+		return nil
 	})
+	if err != nil {
+		return nil, fmt.Errorf("tenant from secret: %w", err)
+	}
+	return tenant.FromProfile(p)
 }

@@ -16,7 +16,7 @@ import (
 	"github.com/outscale/cluster-api-provider-outscale/cloud/scope"
 	cloudnet "github.com/outscale/cluster-api-provider-outscale/cloud/services/net"
 	"github.com/outscale/goutils/sdk/ptr"
-	"github.com/outscale/osc-sdk-go/v3/pkg/osc"
+	"github.com/outscale/osc-sdk-go/services/osc/v3"
 	"github.com/samber/lo"
 	corev1 "k8s.io/api/core/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
