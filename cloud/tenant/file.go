@@ -15,7 +15,7 @@ func FromFile(path, profileName string) (Tenant, error) {
 	if profileName == "" {
 		profileName = "default"
 	}
-	prof, err := profile.New(profile.FromFile(profileName, path))
+	prof, err := profile.NewFrom(profileName, path)
 	if err != nil {
 		return nil, fmt.Errorf("from file: %w", err)
 	}

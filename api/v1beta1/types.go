@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/outscale/osc-sdk-go/v3/pkg/osc"
+	"github.com/outscale/osc-sdk-go/services/osc/v3"
 )
 
 type OscRole string

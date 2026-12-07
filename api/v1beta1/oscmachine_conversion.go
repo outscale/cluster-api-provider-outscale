@@ -6,7 +6,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	infrastructurev1beta2 "github.com/outscale/cluster-api-provider-outscale/api/v1beta2"
 	"github.com/outscale/goutils/sdk/ptr"
-	"github.com/outscale/osc-sdk-go/v3/pkg/osc"
+	"github.com/outscale/osc-sdk-go/services/osc/v3"
 	"github.com/samber/lo"
 	utilconversion "sigs.k8s.io/cluster-api/util/conversion"
 	"sigs.k8s.io/controller-runtime/pkg/conversion"
@@ -20,12 +20,12 @@ func (src *OscMachineSpec) ConvertTo(dst *infrastructurev1beta2.OscMachineSpec) 
 
 		Role: infrastructurev1beta2.OscRole(srcNode.Vm.Role),
 		Vm: infrastructurev1beta2.OscVm{
-			Description:   srcNode.Vm.Name,
-			Keypair:       srcNode.Vm.KeypairName,
-			Type:          srcNode.Vm.VmType,
-			PublicIp:      srcNode.Vm.PublicIp,
-			PublicIpPool:  srcNode.Vm.PublicIpPool,
-			Subregions:    lo.Map(srcNode.Vm.SubregionNames, func(s string, _ int) infrastructurev1beta2.OscSubRegion { return infrastructurev1beta2.OscSubRegion(s) }),
+			Description:    srcNode.Vm.Name,
+			Keypair:        srcNode.Vm.KeypairName,
+			Type:           srcNode.Vm.VmType,
+			PublicIp:       srcNode.Vm.PublicIp,
+			PublicIpPool:   srcNode.Vm.PublicIpPool,
+			Subregions:     lo.Map(srcNode.Vm.SubregionNames, func(s string, _ int) infrastructurev1beta2.OscSubRegion { return infrastructurev1beta2.OscSubRegion(s) }),
 			AllocationMode: infrastructurev1beta2.AllocationMode(srcNode.Vm.SubregionMode),
 			SecurityGroupNames: lo.Map(srcNode.Vm.SecurityGroupNames, func(src OscSecurityGroupElement, _ int) infrastructurev1beta2.OscSecurityGroupElement {
 				return infrastructurev1beta2.OscSecurityGroupElement(src)

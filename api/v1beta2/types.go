@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/outscale/osc-sdk-go/v3/pkg/osc"
+	"github.com/outscale/osc-sdk-go/services/osc/v3"
 )
 
 // +kubebuilder:validation:MaxLength=25

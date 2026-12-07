@@ -111,8 +111,8 @@ func TestClusterScope_GetSubnet(t *testing.T) {
 				{Description: "2", Roles: []infrastructurev1beta2.OscRole{infrastructurev1beta2.RoleControlPlane}},
 				{Description: "3", Roles: []infrastructurev1beta2.OscRole{infrastructurev1beta2.RoleWorker}},
 			},
-			searchRole:        infrastructurev1beta2.RoleWorker,
-			searchSubregion:   "eu-west2b",
+			searchRole:      infrastructurev1beta2.RoleWorker,
+			searchSubregion: "eu-west2b",
 		},
 	}
 

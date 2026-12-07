@@ -8,7 +8,7 @@ package compute
 import (
 	"context"
 
-	"github.com/outscale/osc-sdk-go/v3/pkg/osc"
+	"github.com/outscale/osc-sdk-go/services/osc/v3"
 )
 
 // OutscaleOpenSourceAccounts lists the accounts used to publish open source image accounts.
