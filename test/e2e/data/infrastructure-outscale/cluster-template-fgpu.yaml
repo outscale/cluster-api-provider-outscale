@@ -93,7 +93,7 @@ spec:
         keypair: "${OSC_KEYPAIR_NAME}"
         fGPU:
           model: ${OSC_FGPU_MODEL}
-        subregionMode: random
+        allocationMode: random
         subregions:
           - ${OSC_REGION}a
           - ${OSC_REGION}b

@@ -99,7 +99,7 @@ func TestMultiAZAllocator(t *testing.T) {
 	t.Run("If already configured, the allocated az is returned (LeastNodes)", func(t *testing.T) {
 		m := allocated
 		a := controllers.NewMultiAZAllocator(testClient())
-		_, sn, az, err := a.AllocateAZ(t.Context(), &m, infrastructurev1beta2.AllocationModeLeastNodes, infrastructurev1beta2.RoleWorker, singleNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
+		_, sn, az, err := a.AssignAZ(t.Context(), &m, infrastructurev1beta2.AllocationModeLeastNodes, infrastructurev1beta2.RoleWorker, singleNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
 		require.NoError(t, err)
 		assert.Equal(t, infrastructurev1beta2.OscSubRegion(*m.Status.FailureDomain), az)
 		assert.Equal(t, az, sn.Subregion)
@@ -107,7 +107,7 @@ func TestMultiAZAllocator(t *testing.T) {
 	t.Run("A non allocated machines is allocated to new azs (LeastNodes)", func(t *testing.T) {
 		m := nonallocated1
 		a := controllers.NewMultiAZAllocator(testClient())
-		_, sn, az, err := a.AllocateAZ(t.Context(), &m, infrastructurev1beta2.AllocationModeLeastNodes, infrastructurev1beta2.RoleWorker, singleNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b"})
+		_, sn, az, err := a.AssignAZ(t.Context(), &m, infrastructurev1beta2.AllocationModeLeastNodes, infrastructurev1beta2.RoleWorker, singleNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b"})
 		require.NoError(t, err)
 		assert.Contains(t, []infrastructurev1beta2.OscSubRegion{"eu-west-2b", "eu-west-2c"}, az)
 		assert.Equal(t, az, sn.Subregion)
@@ -115,11 +115,11 @@ func TestMultiAZAllocator(t *testing.T) {
 	t.Run("Non allocated machiness are allocated to all new azs in order (LeastNodes)", func(t *testing.T) {
 		a := controllers.NewMultiAZAllocator(testClient())
 		m1 := nonallocated1
-		_, sn1, az1, err := a.AllocateAZ(t.Context(), &m1, infrastructurev1beta2.AllocationModeLeastNodes, infrastructurev1beta2.RoleWorker, singleNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
+		_, sn1, az1, err := a.AssignAZ(t.Context(), &m1, infrastructurev1beta2.AllocationModeLeastNodes, infrastructurev1beta2.RoleWorker, singleNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
 		require.NoError(t, err)
 		assert.Equal(t, az1, sn1.Subregion)
 		m2 := nonallocated2
-		_, sn2, az2, err := a.AllocateAZ(t.Context(), &m2, infrastructurev1beta2.AllocationModeLeastNodes, infrastructurev1beta2.RoleWorker, singleNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
+		_, sn2, az2, err := a.AssignAZ(t.Context(), &m2, infrastructurev1beta2.AllocationModeLeastNodes, infrastructurev1beta2.RoleWorker, singleNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
 		require.NoError(t, err)
 		assert.Equal(t, az2, sn2.Subregion)
 		assert.NotEqual(t, az1, az2)
@@ -138,11 +138,11 @@ func TestMultiAZAllocator(t *testing.T) {
 		}()
 		a := controllers.NewMultiAZAllocator(testClient())
 		m1 := nonallocated1
-		_, sn1, az1, err := a.AllocateAZ(t.Context(), &m1, infrastructurev1beta2.AllocationModeRandom, infrastructurev1beta2.RoleWorker, singleNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
+		_, sn1, az1, err := a.AssignAZ(t.Context(), &m1, infrastructurev1beta2.AllocationModeRandom, infrastructurev1beta2.RoleWorker, singleNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
 		require.NoError(t, err)
 		assert.Equal(t, az1, sn1.Subregion)
 		m2 := nonallocated2
-		_, sn2, az2, err := a.AllocateAZ(t.Context(), &m2, infrastructurev1beta2.AllocationModeRandom, infrastructurev1beta2.RoleWorker, singleNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
+		_, sn2, az2, err := a.AssignAZ(t.Context(), &m2, infrastructurev1beta2.AllocationModeRandom, infrastructurev1beta2.RoleWorker, singleNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
 		require.NoError(t, err)
 		assert.Equal(t, az2, sn2.Subregion)
 		assert.Equal(t, infrastructurev1beta2.OscSubRegion("eu-west-2a"), az1)
@@ -159,19 +159,19 @@ func TestMultiAZAllocator(t *testing.T) {
 		}()
 		a := controllers.NewMultiAZAllocator(testClient())
 		m1 := nonallocated1
-		_, _, _, err := a.AllocateAZ(t.Context(), &m1, "", infrastructurev1beta2.RoleWorker, singleNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
+		_, _, _, err := a.AssignAZ(t.Context(), &m1, "", infrastructurev1beta2.RoleWorker, singleNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
 		require.NoError(t, err)
 	})
 	t.Run("Multiple nets can be allocated", func(t *testing.T) {
 		m1 := nonallocated1
 		m2 := nonallocated2
 		a := controllers.NewMultiAZAllocator(testClient())
-		n1, sn1, az1, err := a.AllocateAZ(t.Context(), &m1, infrastructurev1beta2.AllocationModeLeastNodes, infrastructurev1beta2.RoleWorker, multiNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
+		n1, sn1, az1, err := a.AssignAZ(t.Context(), &m1, infrastructurev1beta2.AllocationModeLeastNodes, infrastructurev1beta2.RoleWorker, multiNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
 		require.NoError(t, err)
 		assert.Equal(t, infrastructurev1beta2.OscSubRegion("eu-west-2b"), az1)
 		assert.Equal(t, az1, sn1.Subregion)
 		assert.Equal(t, multiNet[1], n1) // can be in two nets, but the second one has less nodes
-		n2, sn2, az2, err := a.AllocateAZ(t.Context(), &m2, infrastructurev1beta2.AllocationModeLeastNodes, infrastructurev1beta2.RoleWorker, multiNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
+		n2, sn2, az2, err := a.AssignAZ(t.Context(), &m2, infrastructurev1beta2.AllocationModeLeastNodes, infrastructurev1beta2.RoleWorker, multiNet, []infrastructurev1beta2.OscSubRegion{"eu-west-2a", "eu-west-2b", "eu-west-2c"})
 		require.NoError(t, err)
 		assert.Equal(t, az2, sn2.Subregion)
 		assert.Equal(t, infrastructurev1beta2.OscSubRegion("eu-west-2c"), az2)

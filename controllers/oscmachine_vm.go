@@ -62,7 +62,7 @@ func (r *OscMachineReconciler) reconcileVm(ctx context.Context, clusterScope *sc
 				log.V(4).Info("Using cluster subregions")
 			}
 		}
-		netSpec, subnetSpec, subregionName, err := r.AZAllocator.AllocateAZ(ctx, machineScope.OscMachine, vmSpec.AllocationMode, role, clusterScope.GetNets(), azs)
+		netSpec, subnetSpec, subregionName, err := r.AZAllocator.AssignAZ(ctx, machineScope.OscMachine, vmSpec.AllocationMode, role, clusterScope.GetNets(), azs)
 		if err != nil {
 			return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("allocate az: %w", err)}
 		}
@@ -78,6 +78,8 @@ func (r *OscMachineReconciler) reconcileVm(ctx context.Context, clusterScope *sc
 			log.V(3).Info("Allocating fGPU", "model", vmSpec.FGPU.Model)
 			fgpu, err = r.Cloud.Compute(clusterScope.Tenant).AllocateFGPU(ctx, vmSpec.FGPU.Model, string(subregionName), machineScope)
 			if err != nil {
+				// release assignment, me might need to allocate in another subregion
+				r.AZAllocator.Release(ctx, machineScope.OscMachine)
 				return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("fgpu: %w", err)}
 			}
 			log.V(2).Info("fGPU allocated", "fGPUId", fgpu.FlexibleGpuId, "model", vmSpec.FGPU.Model)
@@ -169,6 +171,8 @@ func (r *OscMachineReconciler) reconcileVm(ctx context.Context, clusterScope *sc
 		log.V(3).Info("Creating VM", "vmName", vmName, "imageId", imageId, "keypairName", keypairName, "vmType", vmType, "tags", vmTags)
 		vm, err = r.Cloud.Compute(clusterScope.Tenant).CreateVm(ctx, machineScope, &vmSpec, imageId, subnetId, securityGroupIds, privateIps, vmName, clientToken, vmTags, volumes)
 		if err != nil {
+			// release assignment, me might need to allocate in another subregion
+			r.AZAllocator.Release(ctx, machineScope.OscMachine)
 			return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("cannot create vm: %w", err)}
 		}
 		vmId := vm.VmId

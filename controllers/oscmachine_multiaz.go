@@ -62,10 +62,10 @@ func (a *MultiAZAllocator) name(m *infrastructurev1beta2.OscMachine) types.Names
 	}
 }
 
-// AllocateAZ allocates machines in subregions/nets.
+// AssignAZ assigns machines to subregions/nets.
 // - A subregion is picked first, and a net is selected amongst the nets present in the selected subregion.
 // - When using leastNodes, and if multiple choices are possible, the first one in the list is picked.
-func (a *MultiAZAllocator) AllocateAZ(ctx context.Context, m *infrastructurev1beta2.OscMachine, mode infrastructurev1beta2.AllocationMode, role infrastructurev1beta2.OscRole, nets []infrastructurev1beta2.OscNet, azs []infrastructurev1beta2.OscSubRegion) (infrastructurev1beta2.OscNet, infrastructurev1beta2.OscSubnet, infrastructurev1beta2.OscSubRegion, error) {
+func (a *MultiAZAllocator) AssignAZ(ctx context.Context, m *infrastructurev1beta2.OscMachine, mode infrastructurev1beta2.AllocationMode, role infrastructurev1beta2.OscRole, nets []infrastructurev1beta2.OscNet, azs []infrastructurev1beta2.OscSubRegion) (infrastructurev1beta2.OscNet, infrastructurev1beta2.OscSubnet, infrastructurev1beta2.OscSubRegion, error) {
 	az, net, err := a.checkExisting(ctx, m)
 	if err != nil {
 		return infrastructurev1beta2.OscNet{}, infrastructurev1beta2.OscSubnet{}, "", fmt.Errorf("check AZ/net: %w", err)
@@ -80,10 +80,10 @@ func (a *MultiAZAllocator) AllocateAZ(ctx context.Context, m *infrastructurev1be
 		az = azs[0]
 	case mode == infrastructurev1beta2.AllocationModeRandom:
 		log.FromContext(ctx).V(5).Info("Random AZ")
-		az = a.allocateRandomAZ(ctx, m, azs)
+		az = a.assignRandomAZ(ctx, m, azs)
 	default:
 		log.FromContext(ctx).V(5).Info("Least node AZ")
-		az, err = a.allocateLeastNodeAZ(ctx, m, azs)
+		az, err = a.assignLeastNodeAZ(ctx, m, azs)
 	}
 	if err != nil {
 		return infrastructurev1beta2.OscNet{}, infrastructurev1beta2.OscSubnet{}, "", fmt.Errorf("allocate AZ: %w", err)
@@ -108,10 +108,10 @@ func (a *MultiAZAllocator) AllocateAZ(ctx context.Context, m *infrastructurev1be
 		net = possibles[0]
 	case mode == infrastructurev1beta2.AllocationModeRandom:
 		log.FromContext(ctx).V(5).Info("Random net")
-		net = a.allocateRandomNet(ctx, m, possibles)
+		net = a.assignRandomNet(ctx, m, possibles)
 	default:
 		log.FromContext(ctx).V(5).Info("Least node net")
-		net, err = a.allocateLeastNodeNet(ctx, m, possibles)
+		net, err = a.assignLeastNodeNet(ctx, m, possibles)
 	}
 	if err != nil {
 		return infrastructurev1beta2.OscNet{}, infrastructurev1beta2.OscSubnet{}, "", fmt.Errorf("allocate net: %w", err)
@@ -130,6 +130,15 @@ func (a *MultiAZAllocator) AllocateAZ(ctx context.Context, m *infrastructurev1be
 	}
 	log.FromContext(ctx).V(5).Info("Assigning machine to subnet", "subnet", sn)
 	return n, sn, az, nil
+}
+
+// Release releases an assigned subregion/net of a VM.
+func (a *MultiAZAllocator) Release(ctx context.Context, m *infrastructurev1beta2.OscMachine) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	name := a.name(m)
+	delete(a.azs, name)
+	delete(a.nets, name)
 }
 
 func (a *MultiAZAllocator) checkExisting(ctx context.Context, m *infrastructurev1beta2.OscMachine) (infrastructurev1beta2.OscSubRegion, string, error) {
@@ -152,12 +161,12 @@ func (a *MultiAZAllocator) checkExisting(ctx context.Context, m *infrastructurev
 	return az, net, nil
 }
 
-func (a *MultiAZAllocator) allocateRandomAZ(ctx context.Context, m *infrastructurev1beta2.OscMachine, azs []infrastructurev1beta2.OscSubRegion) infrastructurev1beta2.OscSubRegion {
-	return a.allocateRandom(ctx, m, azs)
+func (a *MultiAZAllocator) assignRandomAZ(ctx context.Context, m *infrastructurev1beta2.OscMachine, azs []infrastructurev1beta2.OscSubRegion) infrastructurev1beta2.OscSubRegion {
+	return a.assignRandom(ctx, m, azs)
 }
 
-func (a *MultiAZAllocator) allocateLeastNodeAZ(ctx context.Context, m *infrastructurev1beta2.OscMachine, azs []infrastructurev1beta2.OscSubRegion) (infrastructurev1beta2.OscSubRegion, error) {
-	az, allocated, err := a.allocatLeast(ctx, m, azs, a.azs)
+func (a *MultiAZAllocator) assignLeastNodeAZ(ctx context.Context, m *infrastructurev1beta2.OscMachine, azs []infrastructurev1beta2.OscSubRegion) (infrastructurev1beta2.OscSubRegion, error) {
+	az, allocated, err := a.assignLeast(ctx, m, azs, a.azs)
 	if err != nil {
 		return "", fmt.Errorf("allocate AZ: %w", err)
 	}
@@ -165,12 +174,12 @@ func (a *MultiAZAllocator) allocateLeastNodeAZ(ctx context.Context, m *infrastru
 	return az, nil
 }
 
-func (a *MultiAZAllocator) allocateRandomNet(ctx context.Context, m *infrastructurev1beta2.OscMachine, nets []string) string {
-	return a.allocateRandom(ctx, m, nets)
+func (a *MultiAZAllocator) assignRandomNet(ctx context.Context, m *infrastructurev1beta2.OscMachine, nets []string) string {
+	return a.assignRandom(ctx, m, nets)
 }
 
-func (a *MultiAZAllocator) allocateLeastNodeNet(ctx context.Context, m *infrastructurev1beta2.OscMachine, nets []string) (string, error) {
-	net, allocated, err := a.allocatLeast(ctx, m, nets, a.nets)
+func (a *MultiAZAllocator) assignLeastNodeNet(ctx context.Context, m *infrastructurev1beta2.OscMachine, nets []string) (string, error) {
+	net, allocated, err := a.assignLeast(ctx, m, nets, a.nets)
 	if err != nil {
 		return "", fmt.Errorf("allocate net: %w", err)
 	}
@@ -215,13 +224,13 @@ func (a *MultiAZAllocator) refreshWorkers(ctx context.Context, ns string) error 
 	return nil
 }
 
-func (a *MultiAZAllocator) allocateRandom[T comparable](ctx context.Context, m *infrastructurev1beta2.OscMachine, choices []T) T {
+func (a *MultiAZAllocator) assignRandom[T comparable](ctx context.Context, m *infrastructurev1beta2.OscMachine, choices []T) T {
 	choice := choices[RandIntN(len(choices))]
 	log.FromContext(ctx).V(3).Info("Assigning machine to subregion", "subregion", choice)
 	return choice
 }
 
-func (a *MultiAZAllocator) allocatLeast[T comparable](ctx context.Context, m *infrastructurev1beta2.OscMachine, choices []T, allocated map[types.NamespacedName]T) (T, map[types.NamespacedName]T, error) {
+func (a *MultiAZAllocator) assignLeast[T comparable](ctx context.Context, m *infrastructurev1beta2.OscMachine, choices []T, allocated map[types.NamespacedName]T) (T, map[types.NamespacedName]T, error) {
 	var zero T
 	logger := log.FromContext(ctx)
 	deploy, err := a.deployment(m)
