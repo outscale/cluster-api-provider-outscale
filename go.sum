@@ -231,6 +231,8 @@ github.com/outscale/goutils/k8s v0.0.6 h1:8GhrWwm12ay6wM+sHDuVKmjYjah6kvdiOWxUlM
 github.com/outscale/goutils/k8s v0.0.6/go.mod h1:zvq2HjOQ6Lyriyc4hTAfA9OfcLC+s0JQWvPO2ZzbXxM=
 github.com/outscale/goutils/sdk v0.0.13 h1:nas6T9GtwLruC0yhTzt6F/Nole7hsMKpNDcskIsAcfQ=
 github.com/outscale/goutils/sdk v0.0.13/go.mod h1:l00fzMXbT7jVtgW7GEY2EYXRObU0UpFEEmAS1GcTZQ0=
+github.com/outscale/goutils/sdk v0.0.14 h1:41NM65pDgA1Bc0nc/o4G0Mv/2FIe1rTGzGcIdKzffME=
+github.com/outscale/goutils/sdk v0.0.14/go.mod h1:diKHxmlI2yRW9khWeprzzpNz2bmuM+yMBBEKs9K127s=
 github.com/outscale/osc-sdk-go/services/oks/v3 v3.0.0-rc.7 h1:Jz5V6YS/qNigVcx4U6IuRNOeY2CVsD/LogWBOJZabwY=
 github.com/outscale/osc-sdk-go/services/oks/v3 v3.0.0-rc.7/go.mod h1:c2MoO5XkJ/oygSx9cOMMPhyLWrh3zgsyARKWVys+Mws=
 github.com/outscale/osc-sdk-go/services/osc/v3 v3.0.0-rc.7 h1:MvSN9aLzkjUAjaABVDpW5t2n49A1Fdf/XVjSPOSC61I=
@@ -241,6 +243,8 @@ github.com/outscale/osc-sdk-go/v3 v3.0.0-rc.7 h1:nEDdGzrQbjzDuek4f7Gxk6cJD0Ot9eQ
 github.com/outscale/osc-sdk-go/v3 v3.0.0-rc.7/go.mod h1:pj1u3jXdTR/umlxa/8zqchPTBuDMtLZ30cn7GWmgp6Q=
 github.com/outscale/osc-sdk-go/v3 v3.0.0-rc.8 h1:/+u2T8WcTYGZsyq3QxJJBz6Vr9cRIignuoWYT7gd6NU=
 github.com/outscale/osc-sdk-go/v3 v3.0.0-rc.8/go.mod h1:pj1u3jXdTR/umlxa/8zqchPTBuDMtLZ30cn7GWmgp6Q=
+github.com/outscale/osc-sdk-go/v3 v3.0.0-rc.8.0.20261208133823-95f8f19b5842 h1:kEX2Z4J1r5h3JkKQUc0uppXhUXsUN7exj10srjoebZs=
+github.com/outscale/osc-sdk-go/v3 v3.0.0-rc.8.0.20261208133823-95f8f19b5842/go.mod h1:pj1u3jXdTR/umlxa/8zqchPTBuDMtLZ30cn7GWmgp6Q=
 github.com/pelletier/go-toml v1.9.5 h1:4yBQzkHv+7BHq2PQUZF3Mx0IYxG7LsP222s7Agd3ve8=
 github.com/pelletier/go-toml v1.9.5/go.mod h1:u1nR/EPcESfeI/szUZKdtJ0xRNbUoANCkoOuaOx1Y+c=
 github.com/pelletier/go-toml/v2 v2.2.3 h1:YmeHyLY8mFWbdkNWwpr+qIL2bEqT0o95WSdkNHvL12M=
