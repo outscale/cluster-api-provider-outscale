@@ -112,7 +112,7 @@ func (r *OscMachineReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 		return reconcile.Result{}, nil
 	}
 
-	t, err := getTenant(ctx, r.Client, r.Cloud, oscCluster)
+	t, err := getTenant(ctx, r.Client, r.Cloud, oscCluster, oscCluster.Spec.Credentials)
 	if err != nil {
 		return reconcile.Result{}, fmt.Errorf("unable to fetch tenant: %w", err)
 	}

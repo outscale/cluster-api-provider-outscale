@@ -82,15 +82,8 @@ func (t *ClusterResourceTracker) setNetId(clusterScope *scope.ClusterScope, ipRa
 	rsrc.Net[ipRange] = id
 }
 
-func _getNetPeeringKey(management bool, ipRange string) string {
-	if management {
-		return defaultResource
-	}
-	return ipRange
-}
-
-func (t *ClusterResourceTracker) getNetPeering(ctx context.Context, clusterScope *scope.ClusterScope, management bool, ipRange string) (*osc.NetPeering, error) {
-	np, id, err := t._getNetPeeringOrId(ctx, clusterScope, management, ipRange)
+func (t *ClusterResourceTracker) getNetPeering(ctx context.Context, clusterScope *scope.ClusterScope, netID string) (*osc.NetPeering, error) {
+	np, id, err := t._getNetPeeringOrId(ctx, clusterScope, netID)
 	if err != nil || np != nil {
 		return np, err
 	}
@@ -106,15 +99,14 @@ func (t *ClusterResourceTracker) getNetPeering(ctx context.Context, clusterScope
 }
 
 // getNetPeeringId returns the id for the netpeering, a wrapped ErrNoResourceFound error otherwise.
-func (t *ClusterResourceTracker) getNetPeeringId(ctx context.Context, clusterScope *scope.ClusterScope, management bool, ipRange string) (string, error) {
-	_, id, err := t._getNetPeeringOrId(ctx, clusterScope, management, ipRange)
+func (t *ClusterResourceTracker) getNetPeeringId(ctx context.Context, clusterScope *scope.ClusterScope, netID string) (string, error) {
+	_, id, err := t._getNetPeeringOrId(ctx, clusterScope, netID)
 	return id, err
 }
 
-func (t *ClusterResourceTracker) _getNetPeeringOrId(ctx context.Context, clusterScope *scope.ClusterScope, management bool, ipRange string) (*osc.NetPeering, string, error) {
+func (t *ClusterResourceTracker) _getNetPeeringOrId(ctx context.Context, clusterScope *scope.ClusterScope, netID string) (*osc.NetPeering, string, error) {
 	rsrc := clusterScope.GetResources()
-	key := _getNetPeeringKey(management, ipRange)
-	id := getResource(key, rsrc.NetPeering)
+	id := getResource(netID, rsrc.NetPeering)
 	if id != "" {
 		return nil, id, nil
 	}
@@ -126,41 +118,25 @@ func (t *ClusterResourceTracker) _getNetPeeringOrId(ctx context.Context, cluster
 		return nil, "", fmt.Errorf("get net peering: hub net: %w", err)
 	}
 
-	var check func(np *osc.NetPeering) bool
-	if management {
-		check = func(np *osc.NetPeering) bool {
-			return np.AccepterNet.AccountId != nil
-		}
-	} else {
-		netId, err := t.getNetId(ctx, ipRange, clusterScope)
-		if err != nil {
-			return nil, "", fmt.Errorf("get net peering: spoke net: %w", err)
-		}
-		check = func(np *osc.NetPeering) bool {
-			return ptr.From(np.AccepterNet.NetId) == netId
-		}
-	}
-
 	nps, err := t.Cloud.Net(clusterScope.Tenant).ListNetPeerings(ctx, hubNetId, clusterScope.GetUID())
 	if err != nil {
 		return nil, "", fmt.Errorf("get net peering: list: %w", err)
 	}
 	for _, np := range nps {
-		if check(&np) {
-			t.setNetPeeringId(clusterScope, management, ipRange, np.NetPeeringId)
+		if ptr.From(np.AccepterNet.NetId) == netID {
+			t.setNetPeeringId(clusterScope, netID, np.NetPeeringId)
 			return &np, np.NetPeeringId, nil
 		}
 	}
 	return nil, "", fmt.Errorf("get net peering: %w", ErrNoResourceFound)
 }
 
-func (t *ClusterResourceTracker) setNetPeeringId(clusterScope *scope.ClusterScope, management bool, ipRange, id string) {
+func (t *ClusterResourceTracker) setNetPeeringId(clusterScope *scope.ClusterScope, netID, id string) {
 	rsrc := clusterScope.GetResources()
 	if rsrc.NetPeering == nil {
 		rsrc.NetPeering = map[string]string{}
 	}
-	key := _getNetPeeringKey(management, ipRange)
-	rsrc.NetPeering[key] = id
+	rsrc.NetPeering[netID] = id
 }
 
 func (t *ClusterResourceTracker) _getInternetServiceOrId(ctx context.Context, ipRange string, clusterScope *scope.ClusterScope) (*osc.InternetService, string, error) {

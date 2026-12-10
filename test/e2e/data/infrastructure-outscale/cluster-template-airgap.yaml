@@ -32,8 +32,8 @@ spec:
     type: "internal"
   nets:
     - ipRange: 10.1.0.0/16
-  netPeering:
-    enable: true
+  netPeerings:
+    - management: true
   netAccessPoints:
     - api
 ---

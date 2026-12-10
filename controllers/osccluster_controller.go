@@ -84,7 +84,7 @@ func (r *OscClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 		return ctrl.Result{}, nil
 	}
 
-	t, err := getTenant(ctx, r.Client, r.Cloud, oscCluster)
+	t, err := getTenant(ctx, r.Client, r.Cloud, oscCluster, oscCluster.Spec.Credentials)
 	if err != nil {
 		return reconcile.Result{}, fmt.Errorf("unable to fetch tenant: %w", err)
 	}
@@ -179,7 +179,7 @@ func (r *OscClusterReconciler) reconcile(ctx context.Context, clusterScope *scop
 		return res, err
 	}
 
-	if clusterScope.GetSpec().NetPeering.Enable || len(clusterScope.GetSpec().Nets) > 1 {
+	if clusterScope.HasNetPeering() {
 		res = r.reconcileNetPeering(ctx, clusterScope)
 		if stop, res, err := res.CheckResultAndConditions(osccluster, func(err error) {
 			MarkFalseCondition(osccluster, infrastructurev1beta2.NetPeeringReadyCondition, infrastructurev1beta2.NetPeeringReconciliationFailedReason, err)
@@ -317,7 +317,7 @@ func (r *OscClusterReconciler) reconcileDelete(ctx context.Context, clusterScope
 		return res, err
 	}
 
-	if clusterScope.GetSpec().NetPeering.Enable || len(clusterScope.GetSpec().Nets) > 1 {
+	if clusterScope.HasNetPeering() {
 		res := r.reconcileDeleteNetPeeringRoutes(ctx, clusterScope)
 		if stop, res, err := res.CheckResultAndConditions(osccluster, nil, nil, "netPeering routes"); stop {
 			return res, err
