@@ -12,9 +12,9 @@ require (
 	github.com/onsi/ginkgo/v2 v2.34.0
 	github.com/onsi/gomega v1.40.0
 	github.com/outscale/goutils/k8s v0.0.6
-	github.com/outscale/goutils/sdk v0.0.13
+	github.com/outscale/goutils/sdk v0.0.14
 	github.com/outscale/osc-sdk-go/services/osc/v3 v3.0.0-rc.8
-	github.com/outscale/osc-sdk-go/v3 v3.0.0-rc.8
+	github.com/outscale/osc-sdk-go/v3 v3.0.0-rc.8.0.20261208133823-95f8f19b5842
 	github.com/samber/lo v1.53.0
 	github.com/spf13/pflag v1.0.10
 	github.com/stretchr/testify v1.12.1
