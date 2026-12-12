@@ -37,7 +37,7 @@ jobs:
         echo "ip=`curl -s -S --retry 5 --retry-all-errors https://api.ipify.org`" | tee $GITHUB_OUTPUT
     - name: 🔒🧹 Setup Vault & Frieza
       id: secrets
-      uses: outscale/.github/vault-frieza-clean@cc76c3e03f3c7a83a09914b1ed65b7fea5605fb8 # v1.5.1
+      uses: outscale/.github/vault-frieza-clean@b91220f78106379c55d823c50c99e491cbd693c9 # v1.5.3
       with:
         vault_role: outscale-cluster-api-provider-outscale
         exclude_resource_types: access_key
@@ -50,7 +50,7 @@ jobs:
     - name: 👷 Deploy management cluster
       id: management
       timeout-minutes: 40
-      uses: outscale/.github/kube-setup@cc76c3e03f3c7a83a09914b1ed65b7fea5605fb8 # v1.5.1
+      uses: outscale/.github/kube-setup@b91220f78106379c55d823c50c99e491cbd693c9 # v1.5.3
       with:
         OSC_REGION: ${{ steps.secrets.outputs.region }}
         CLUSTER_NAME: ${{ steps.secrets.outputs.osc_account }}
@@ -130,6 +130,6 @@ jobs:
         CAPI_NAMESPACE: capi-kubeadm-bootstrap-system
     - name: 👷 Teardown management cluster
       if: ${{ always() }}
-      uses: outscale/.github/kube-teardown@cc76c3e03f3c7a83a09914b1ed65b7fea5605fb8 # v1.5.1
+      uses: outscale/.github/kube-teardown@b91220f78106379c55d823c50c99e491cbd693c9 # v1.5.3
       with:
         CLUSTER_NAME: ${{ steps.secrets.outputs.osc_account }}
