@@ -14,13 +14,15 @@ import (
 	"github.com/outscale/cluster-api-provider-outscale/cloud/services/net"
 	"github.com/outscale/osc-sdk-go/services/osc/v3"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
 )
 
 type netPeeringScope struct {
-	infrastructurev1beta2.OscNetPeering
-	IPRange  string
-	spokeSvc net.Servicer
+	IPRange string
+	infrastructurev1beta2.OscNetPeer
+	credentials *infrastructurev1beta2.OscCredentials
+	spokeSvc    net.Servicer
 }
 
 // listNetPeerings builds the list of netpeerings, ensuring that all fields are set in a netPeering.
@@ -30,73 +32,111 @@ type netPeeringScope struct {
 func (r *OscClusterReconciler) listNetPeerings(ctx context.Context, clusterScope *scope.ClusterScope, skipInternal bool) ([]netPeeringScope, error) {
 	scopes := make([]netPeeringScope, 0, len(clusterScope.GetSpec().NetPeerings)+len(clusterScope.GetSpec().Nets)-1)
 
-	defaultSpokeSvc := r.Cloud.Net(clusterScope.Tenant)
 	for _, np := range clusterScope.GetSpec().NetPeerings {
 		scope := netPeeringScope{
-			OscNetPeering: np,
-			spokeSvc:      defaultSpokeSvc,
+			credentials: np.Credentials,
 		}
-		if np.Management {
-			scope.NetID = r.Metadata.NetID
-			scope.AccountID = &r.Metadata.AccountID
+		switch {
+		case np.WithManagement:
+			scope.OscNetPeer = infrastructurev1beta2.OscNetPeer{
+				NetID:     r.Metadata.NetID,
+				AccountID: &r.Metadata.AccountID,
+			}
+			scopes = append(scopes, scope)
+		case np.WithNet != nil:
+			scope.OscNetPeer = *np.WithNet
+			scopes = append(scopes, scope)
+		case np.WithCluster != nil:
+			nsn := types.NamespacedName{
+				Name:      np.WithCluster.Name,
+				Namespace: np.WithCluster.Namespace,
+			}
+			if nsn.Namespace == "" {
+				nsn.Namespace = clusterScope.GetNamespace()
+			}
+			var peer infrastructurev1beta2.OscCluster
+			err := r.Client.Get(ctx, nsn, &peer)
+			if err != nil {
+				return nil, fmt.Errorf("get peer cluster %q: %w", nsn.Name, err)
+			}
+			if len(peer.Status.Resources.Net) == 0 {
+				return nil, fmt.Errorf("peer cluster %q has no net in status", nsn.Name)
+			}
+			for ipRange, netId := range peer.Status.Resources.Net {
+				nscope := scope
+				nscope.IPRange = ipRange
+				nscope.OscNetPeer = infrastructurev1beta2.OscNetPeer{
+					NetID: netId,
+				}
+				if nscope.credentials == nil {
+					nscope.credentials = peer.Spec.Credentials
+					nscope.credentials.Namespace = nsn.Namespace
+				}
+				scopes = append(scopes, nscope)
+			}
 		}
-		scope, err := r.normalizeNetPeering(ctx, clusterScope, scope, np.Credentials)
-		if err != nil {
-			return nil, fmt.Errorf("normalize: %w", err)
-		}
-		scopes = append(scopes, scope)
 	}
 	nets := clusterScope.GetNets()
 	if len(nets) > 1 && !skipInternal {
 		for _, net := range nets[1:] {
 			scope := netPeeringScope{
-				spokeSvc: defaultSpokeSvc,
-				IPRange:  net.IpRange,
-			}
-			scope, err := r.normalizeNetPeering(ctx, clusterScope, scope, nil)
-			if err != nil {
-				return nil, fmt.Errorf("normalize: %w", err)
+				IPRange: net.IpRange,
 			}
 			scopes = append(scopes, scope)
 		}
+	}
+	err := r.normalizeNetPeerings(ctx, clusterScope, scopes)
+	if err != nil {
+		return nil, fmt.Errorf("normalize: %w", err)
 	}
 
 	return scopes, nil
 }
 
-func (r *OscClusterReconciler) normalizeNetPeering(ctx context.Context, clusterScope *scope.ClusterScope, scope netPeeringScope, creds *infrastructurev1beta2.OscCredentials) (netPeeringScope, error) {
-	if scope.NetID == "" && scope.IPRange != "" {
-		netID, err := r.Tracker.getNetId(ctx, scope.IPRange, clusterScope)
-		if err != nil {
-			return netPeeringScope{}, err
-		}
-		scope.NetID = netID
-	}
-
-	if creds != nil {
-		mgmt, err := getTenant(ctx, r.Client, r.Cloud, clusterScope.OscCluster, creds)
-		if err != nil {
-			return netPeeringScope{}, fmt.Errorf("cannot get mgmt credentials: %w", err)
-		}
-		scope.spokeSvc = r.Cloud.Net(mgmt)
-	}
-
-	if scope.IPRange == "" {
-		if scope.SubnetID != "" {
-			sn, err := scope.spokeSvc.GetSubnet(ctx, scope.SubnetID)
+func (r *OscClusterReconciler) normalizeNetPeerings(ctx context.Context, clusterScope *scope.ClusterScope, scopes []netPeeringScope) error {
+	defaultSpokeSvc := r.Cloud.Net(clusterScope.Tenant)
+	for i, scope := range scopes {
+		if scope.credentials != nil {
+			spokeTenant, err := getTenant(ctx, r.Client, r.Cloud, clusterScope.OscCluster, scope.credentials)
 			if err != nil {
-				return netPeeringScope{}, fmt.Errorf("get spoke subnet: %w", err)
+				return fmt.Errorf("cannot get spoke credentials: %w", err)
 			}
-			scope.IPRange = sn.IpRange
+			scope.spokeSvc = r.Cloud.Net(spokeTenant)
+			if scope.AccountID == nil {
+				accountID, err := r.Cloud.Account(spokeTenant).GetAccountID(ctx)
+				if err != nil {
+					return fmt.Errorf("cannot get spoke account ID: %w", err)
+				}
+				scope.AccountID = &accountID
+			}
 		} else {
-			n, err := scope.spokeSvc.GetNet(ctx, scope.NetID)
-			if err != nil {
-				return netPeeringScope{}, fmt.Errorf("get spoke net: %w", err)
-			}
-			scope.IPRange = n.IpRange
+			scope.spokeSvc = defaultSpokeSvc
 		}
+		if scope.NetID == "" && scope.IPRange != "" {
+			netID, err := r.Tracker.getNetId(ctx, scope.IPRange, clusterScope)
+			if err != nil {
+				return err
+			}
+			scope.OscNetPeer = infrastructurev1beta2.OscNetPeer{NetID: netID}
+		}
+		if scope.IPRange == "" {
+			if scope.SubnetID != "" {
+				sn, err := scope.spokeSvc.GetSubnet(ctx, scope.SubnetID)
+				if err != nil {
+					return fmt.Errorf("get spoke subnet: %w", err)
+				}
+				scope.IPRange = sn.IpRange
+			} else {
+				n, err := scope.spokeSvc.GetNet(ctx, scope.NetID)
+				if err != nil {
+					return fmt.Errorf("get spoke net: %w", err)
+				}
+				scope.IPRange = n.IpRange
+			}
+		}
+		scopes[i] = scope
 	}
-	return scope, nil
+	return nil
 }
 
 // reconcileNetPeering reconcile the NetPeering of the cluster.

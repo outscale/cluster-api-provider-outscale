@@ -21,8 +21,9 @@ spec:
   disable:
     internet: true
   netPeerings:
-  - accountId: "mgmt"
-    netId: "vpc-mgmt"
+  - withNet:
+      accountId: "mgmt"
+      netId: "vpc-mgmt"
   netAccessPoints:
     - api
   subregions:

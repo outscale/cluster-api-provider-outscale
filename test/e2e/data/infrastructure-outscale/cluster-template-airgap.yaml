@@ -33,7 +33,7 @@ spec:
   nets:
     - ipRange: 10.1.0.0/16
   netPeerings:
-    - management: true
+    - withManagement: true
   netAccessPoints:
     - api
 ---

@@ -37,6 +37,7 @@
           "api:LinkInternetService",
           "api:LinkLoadBalancerBackendMachines",
           "api:LinkRouteTable",
+          "api:ReadAccounts",
           "api:ReadImages",
           "api:ReadInternetServices",
           "api:ReadLoadBalancerTags",

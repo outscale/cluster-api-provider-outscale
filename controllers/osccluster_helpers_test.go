@@ -129,6 +129,14 @@ func patchCreateKeypair(kp infrastructurev1beta2.OscKeypair) patchOSCClusterFunc
 	}
 }
 
+func mockGetAccountID(id, ak string) mockFunc {
+	return func(s *MockCloudServices) {
+		s.AccountMock.EXPECT().
+			GetAccountID(gomockContextHasTenant(ak)).
+			Return(id, nil)
+	}
+}
+
 func mockNetFound(id string) mockFunc {
 	return func(s *MockCloudServices) {
 		s.NetMock.EXPECT().

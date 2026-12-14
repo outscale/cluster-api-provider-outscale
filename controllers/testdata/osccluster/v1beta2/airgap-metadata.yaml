@@ -21,7 +21,7 @@ spec:
   disable:
     internet: true
   netPeerings:
-  - management: true
+  - withManagement: true
   netAccessPoints:
     - api
   subregions:

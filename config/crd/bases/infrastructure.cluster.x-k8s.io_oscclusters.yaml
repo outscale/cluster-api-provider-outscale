@@ -1285,10 +1285,6 @@ spec:
                   VPCs.
                 items:
                   properties:
-                    accountId:
-                      description: The remote cluster account ID (optional, only if
-                        different from workload cluster).
-                      type: string
                     credentials:
                       description: The credentials of the remote cluster account.
                         Required if remote and local cluster are not in the same account.
@@ -1306,27 +1302,45 @@ spec:
                             using fromSecret, "default" by default).
                           type: string
                       type: object
-                    management:
-                      description: Fetch net and account from management metadata.
+                    withCluster:
+                      description: Add netpeering to a specific CAPOSC cluster.
+                      properties:
+                        name:
+                          description: The name of the OscCluster peer.
+                          type: string
+                        namespace:
+                          description: The namespace of the OscCluster peer (same
+                            namespace by default).
+                          type: string
+                      required:
+                      - name
+                      type: object
+                    withManagement:
+                      description: Add netpeering to management cluster (net and account
+                        are fetched from the metadata server).
                       type: boolean
-                    netId:
-                      description: The remote cluster net ID.
-                      type: string
-                    subnetId:
-                      description: By default, all subnets of the remote net are routed
-                        to the netPeering. If set, only the specified subnet will
-                        be routed.
-                      type: string
+                    withNet:
+                      description: Add netpeering to a specific net.
+                      properties:
+                        accountId:
+                          description: The remote cluster account ID (optional, only
+                            if different from workload cluster).
+                          type: string
+                        netId:
+                          description: The remote cluster net ID.
+                          type: string
+                        subnetId:
+                          description: By default, all subnets of the remote net are
+                            routed to the netPeering. If set, only the specified subnet
+                            will be routed.
+                          type: string
+                      type: object
                   type: object
                   x-kubernetes-validations:
-                  - message: at most one of the fields in [management netId] may be
-                      set
-                    rule: '[has(self.management),has(self.netId)].filter(x,x==true).size()
-                      <= 1'
-                  - message: at most one of the fields in [management accountId] may
-                      be set
-                    rule: '[has(self.management),has(self.accountId)].filter(x,x==true).size()
-                      <= 1'
+                  - message: exactly one of the fields in [withManagement withNet
+                      withCluster] must be set
+                    rule: '[has(self.withManagement),has(self.withNet),has(self.withCluster)].filter(x,x==true).size()
+                      == 1'
                 maxItems: 10
                 type: array
               nets:

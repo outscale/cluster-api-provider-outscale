@@ -34,5 +34,6 @@ spec:
           ipRanges:
             - 0.0.0.0/0
   netPeerings:
-    - netId: vpc-foo
-      accountId: "12345"
+    - withNet:
+        netId: vpc-foo
+        accountId: "12345"

@@ -25,8 +25,12 @@ func getTenant(ctx context.Context, cl client.Client, c services.Servicer, clust
 		logger.Info("Using tenant from file", "file", creds.FromFile, "profile", creds.Profile)
 		return tenant.FromFile(creds.FromFile, creds.Profile)
 	case creds != nil && creds.FromSecret != "":
-		logger.Info("Using tenant from secret", "secret", creds.FromSecret)
-		return getTenantFromSecret(ctx, cl, creds.FromSecret, cluster.Namespace)
+		ns := creds.Namespace
+		if ns == "" {
+			ns = cluster.Namespace
+		}
+		logger.Info("Using tenant from secret", "secret", creds.FromSecret, "namespace", ns)
+		return getTenantFromSecret(ctx, cl, creds.FromSecret, ns)
 	default:
 		logger.Info("Using default tenant")
 		return c.DefaultTenant()

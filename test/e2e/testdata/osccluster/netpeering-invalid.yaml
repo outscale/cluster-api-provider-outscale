@@ -34,6 +34,7 @@ spec:
           ipRanges:
             - 0.0.0.0/0
   netPeerings:
-    - management: true
-      netId: vpc-foo
-      accountId: 12345
+    - withManagement: true
+      withNet:
+        netId: vpc-foo
+        accountId: 12345
