@@ -6,6 +6,7 @@ SPDX-License-Identifier: BSD-3-Clause
 package controllers_test
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -14,6 +15,8 @@ import (
 
 	infrastructurev1beta1 "github.com/outscale/cluster-api-provider-outscale/api/v1beta1"
 	infrastructurev1beta2 "github.com/outscale/cluster-api-provider-outscale/api/v1beta2"
+	"github.com/outscale/cluster-api-provider-outscale/cloud/services/account"
+	"github.com/outscale/cluster-api-provider-outscale/cloud/services/account/mock_account"
 	"github.com/outscale/cluster-api-provider-outscale/cloud/services/compute"
 	"github.com/outscale/cluster-api-provider-outscale/cloud/services/compute/mock_compute"
 	"github.com/outscale/cluster-api-provider-outscale/cloud/services/net"
@@ -21,6 +24,7 @@ import (
 	"github.com/outscale/cluster-api-provider-outscale/cloud/services/tag"
 	"github.com/outscale/cluster-api-provider-outscale/cloud/services/tag/mock_tag"
 	"github.com/outscale/cluster-api-provider-outscale/cloud/tenant"
+	"github.com/outscale/goutils/sdk/ptr"
 	"github.com/outscale/osc-sdk-go/services/osc/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -52,10 +56,53 @@ func (t MockTenant) Region() string {
 	return t.region
 }
 
+type tenantKey struct{}
+
+func contextWithTenant(ctx context.Context, t tenant.Tenant) context.Context {
+	return context.WithValue(ctx, tenantKey{}, t)
+}
+
+type tenantMatcher struct {
+	ak string
+}
+
+func (m tenantMatcher) Matches(x any) bool {
+	ctx, ok := x.(context.Context)
+	if !ok {
+		return false
+	}
+	t, ok := ctx.Value(tenantKey{}).(tenant.Tenant)
+	if !ok {
+		return false
+	}
+	ak := ptr.From(t.Profile()).AccessKey
+	return ak == m.ak
+}
+
+func (m tenantMatcher) String() string {
+	return "match tenant " + m.ak
+}
+
+func gomockContextHasTenant(ak string) gomock.Matcher {
+	return tenantMatcher{
+		ak: ak,
+	}
+}
+
+type MockAccount struct {
+	t    tenant.Tenant
+	mock *mock_account.MockServicer
+}
+
+func (m MockAccount) GetAccountID(ctx context.Context) (string, error) {
+	return m.mock.GetAccountID(contextWithTenant(ctx, m.t))
+}
+
 type MockCloudServices struct {
 	defaultTenant MockTenant
 	tenant        tenant.Tenant
 
+	AccountMock *mock_account.MockServicer
 	NetMock     *mock_net.MockServicer
 	ComputeMock *mock_compute.MockServicer
 	TagMock     *mock_tag.MockServicer
@@ -65,6 +112,7 @@ func newMockCloudServices(mockCtrl *gomock.Controller, region string) *MockCloud
 	return &MockCloudServices{
 		defaultTenant: MockTenant{region: region},
 
+		AccountMock: mock_account.NewMockServicer(mockCtrl),
 		NetMock:     mock_net.NewMockServicer(mockCtrl),
 		ComputeMock: mock_compute.NewMockServicer(mockCtrl),
 		TagMock:     mock_tag.NewMockServicer(mockCtrl),
@@ -73,6 +121,10 @@ func newMockCloudServices(mockCtrl *gomock.Controller, region string) *MockCloud
 
 func (s *MockCloudServices) DefaultTenant() (tenant.Tenant, error) {
 	return s.defaultTenant, nil
+}
+
+func (s *MockCloudServices) Account(t tenant.Tenant) account.Servicer {
+	return MockAccount{t: t, mock: s.AccountMock}
 }
 
 func (s *MockCloudServices) Net(t tenant.Tenant) net.Servicer {

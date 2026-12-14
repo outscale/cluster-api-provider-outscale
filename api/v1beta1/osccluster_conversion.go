@@ -161,20 +161,33 @@ func (src *OscClusterSpec) ConvertTo(dst *infrastructurev1beta2.OscClusterSpec) 
 		}),
 	}
 	if src.Credentials.FromFile != "" || src.Credentials.FromSecret != "" {
-		dst.Credentials = new(infrastructurev1beta2.OscCredentials(src.Credentials))
+		dst.Credentials = &infrastructurev1beta2.OscCredentials{
+			FromSecret: src.Credentials.FromSecret,
+			FromFile:   src.Credentials.FromFile,
+			Profile:    src.Credentials.Profile,
+		}
 	}
 	if src.Network.NetPeering.Enable {
-		dst.NetPeerings = []infrastructurev1beta2.OscNetPeering{{
-			Credentials: new(infrastructurev1beta2.OscCredentials(srcNet.NetPeering.ManagementCredentials)),
-			NetID:       srcNet.NetPeering.ManagementNetID,
-			SubnetID:    srcNet.NetPeering.ManagementSubnetID,
-		}}
-		if srcNet.NetPeering.ManagementAccountID != "" {
-			dst.NetPeerings[0].AccountID = &srcNet.NetPeering.ManagementAccountID
+		dstNetPeering := infrastructurev1beta2.OscNetPeering{}
+		if srcNet.NetPeering.ManagementCredentials.FromSecret != "" || srcNet.NetPeering.ManagementCredentials.FromFile != "" {
+			dstNetPeering.Credentials = &infrastructurev1beta2.OscCredentials{
+				FromSecret: srcNet.NetPeering.ManagementCredentials.FromSecret,
+				FromFile:   srcNet.NetPeering.ManagementCredentials.FromFile,
+				Profile:    srcNet.NetPeering.ManagementCredentials.Profile,
+			}
 		}
 		if srcNet.NetPeering.ManagementNetID == "" {
-			dst.NetPeerings[0].Management = true
+			dstNetPeering.WithManagement = true
+		} else {
+			dstNetPeering.WithNet = &infrastructurev1beta2.OscNetPeer{
+				NetID:    srcNet.NetPeering.ManagementNetID,
+				SubnetID: srcNet.NetPeering.ManagementSubnetID,
+			}
+			if srcNet.NetPeering.ManagementAccountID != "" {
+				dstNetPeering.WithNet.AccountID = &srcNet.NetPeering.ManagementAccountID
+			}
 		}
+		dst.NetPeerings = []infrastructurev1beta2.OscNetPeering{dstNetPeering}
 	}
 	if !srcNet.Net.IsZero() || len(srcNet.Subnets) > 0 {
 		dst.Nets = []infrastructurev1beta2.OscNet{{
@@ -216,7 +229,11 @@ func (dst *OscClusterSpec) ConvertFrom(src *infrastructurev1beta2.OscClusterSpec
 	}
 	dst.ControlPlaneEndpoint = src.ControlPlaneEndpoint
 	if src.Credentials != nil {
-		dst.Credentials = OscCredentials(*src.Credentials)
+		dst.Credentials = OscCredentials{
+			FromSecret: src.Credentials.FromSecret,
+			FromFile:   src.Credentials.FromFile,
+			Profile:    src.Credentials.Profile,
+		}
 	}
 	dst.Network = OscNetwork{
 		UseExisting: OscReuse(src.UseExisting),
@@ -344,14 +361,20 @@ func (dst *OscClusterSpec) ConvertFrom(src *infrastructurev1beta2.OscClusterSpec
 	if src.Disable.Loadbalancer {
 		dst.Network.Disable = append(dst.Network.Disable, DisableLB)
 	}
-	if len(src.NetPeerings) > 0 {
+	if len(src.NetPeerings) > 0 && src.NetPeerings[0].WithCluster == nil {
 		srcNetPeering := src.NetPeerings[0]
 		dst.Network.NetPeering = OscNetPeering{
-			Enable:                true,
-			ManagementCredentials: OscCredentials(ptr.From(srcNetPeering.Credentials)),
-			ManagementAccountID:   ptr.From(srcNetPeering.AccountID),
-			ManagementNetID:       srcNetPeering.NetID,
-			ManagementSubnetID:    srcNetPeering.SubnetID,
+			Enable: true,
+			ManagementCredentials: OscCredentials{
+				FromSecret: ptr.From(srcNetPeering.Credentials).FromSecret,
+				FromFile:   ptr.From(srcNetPeering.Credentials).FromFile,
+				Profile:    ptr.From(srcNetPeering.Credentials).Profile,
+			},
+		}
+		if srcNetPeering.WithNet != nil {
+			dst.Network.NetPeering.ManagementAccountID = ptr.From(srcNetPeering.WithNet.AccountID)
+			dst.Network.NetPeering.ManagementNetID = srcNetPeering.WithNet.NetID
+			dst.Network.NetPeering.ManagementSubnetID = srcNetPeering.WithNet.SubnetID
 		}
 	}
 	return err
@@ -454,6 +477,7 @@ func (src *OscCluster) ConvertTo(dstRaw conversion.Hub) error {
 	if ok, err := utilconversion.UnmarshalData(src, restored); err != nil || !ok {
 		return err
 	}
+	dst.Spec.Credentials = restored.Spec.Credentials
 	dst.Spec.Keypair = restored.Spec.Keypair
 	dst.Status.Resources = restored.Status.Resources
 	if len(restored.Spec.Nets) > 1 {

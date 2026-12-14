@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/outscale/cluster-api-provider-outscale/cloud/services/account"
 	"github.com/outscale/cluster-api-provider-outscale/cloud/services/compute"
 	"github.com/outscale/cluster-api-provider-outscale/cloud/services/net"
 	"github.com/outscale/cluster-api-provider-outscale/cloud/services/tag"
@@ -18,6 +19,7 @@ import (
 type Servicer interface {
 	DefaultTenant() (tenant.Tenant, error)
 
+	Account(t tenant.Tenant) account.Servicer
 	Net(t tenant.Tenant) net.Servicer
 	Compute(t tenant.Tenant) compute.Servicer
 	Tag(t tenant.Tenant) tag.Servicer
@@ -43,6 +45,11 @@ func (s *Services) DefaultTenant() (tenant.Tenant, error) {
 		}
 	}
 	return s.defaultTenant, nil
+}
+
+// Account returns the account service
+func (s *Services) Account(t tenant.Tenant) account.Servicer {
+	return account.NewService(t)
 }
 
 // Net returns the Net service

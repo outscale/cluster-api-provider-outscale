@@ -35,6 +35,9 @@ type OscCredentials struct {
 	// Load credentials from this secret instead of the env.
 	// +optional
 	FromSecret string `json:"fromSecret,omitempty"`
+	// Namespace of secret.
+	// +optional
+	Namespace string `json:"namespace,omitempty"`
 	// Load credentials from this file instead of the env.
 	// +optional
 	FromFile string `json:"fromFile,omitempty"`
@@ -178,16 +181,7 @@ var DefaultNet = OscNet{
 	IpRange: "10.0.0.0/16",
 }
 
-// +kubebuilder:validation:AtMostOneOf:=management;netId
-// +kubebuilder:validation:AtMostOneOf:=management;accountId
-type OscNetPeering struct {
-	// The credentials of the remote cluster account. Required if remote and local cluster are not in the same account.
-	// +optional
-	Credentials *OscCredentials `json:"credentials,omitempty,omitzero"`
-
-	// Fetch net and account from management metadata.
-	// +optional
-	Management bool `json:"management,omitempty"`
+type OscNetPeer struct {
 	// The remote cluster net ID.
 	// +optional
 	NetID string `json:"netId,omitempty"`
@@ -197,6 +191,34 @@ type OscNetPeering struct {
 	// The remote cluster account ID (optional, only if different from workload cluster).
 	// +optional
 	AccountID *string `json:"accountId,omitempty"`
+}
+
+type OscClusterPeer struct {
+	// The name of the OscCluster peer.
+	// +required
+	Name string `json:"name,omitempty"`
+	// The namespace of the OscCluster peer (same namespace by default).
+	// +optional
+	Namespace string `json:"namespace,omitempty"`
+}
+
+// +kubebuilder:validation:ExactlyOneOf:=withManagement;withNet;withCluster
+type OscNetPeering struct {
+	// The credentials of the remote cluster account. Required if remote and local cluster are not in the same account.
+	// +optional
+	Credentials *OscCredentials `json:"credentials,omitempty,omitzero"`
+
+	// Add netpeering to management cluster (net and account are fetched from the metadata server).
+	// +optional
+	WithManagement bool `json:"withManagement,omitempty"`
+
+	// Add netpeering to a specific net.
+	// +optional
+	WithNet *OscNetPeer `json:"withNet,omitempty"`
+
+	// Add netpeering to a specific CAPOSC cluster.
+	// +optional
+	WithCluster *OscClusterPeer `json:"withCluster,omitempty"`
 }
 
 // +kubebuilder:validation:Enum:=api;directlink;eim;kms;lbu;oos
