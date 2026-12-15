@@ -106,7 +106,7 @@ jobs:
     - name: 👷 Deploy management cluster
       id: management
       timeout-minutes: 40
-      uses: outscale/.github/kube-setup@e130af4534ec123bf557b14363c9af5582657c95 # v1.5.3
+      uses: outscale/.github/kube-setup@b91220f78106379c55d823c50c99e491cbd693c9 # v1.5.3
       with:
         OSC_REGION: ${{ steps.secrets.outputs.region }}
         CLUSTER_NAME: ${{ steps.secrets.outputs.osc_account }}
