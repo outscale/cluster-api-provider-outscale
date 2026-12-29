@@ -231,6 +231,8 @@ github.com/outscale/goutils/k8s v0.0.6 h1:8GhrWwm12ay6wM+sHDuVKmjYjah6kvdiOWxUlM
 github.com/outscale/goutils/k8s v0.0.6/go.mod h1:zvq2HjOQ6Lyriyc4hTAfA9OfcLC+s0JQWvPO2ZzbXxM=
 github.com/outscale/goutils/k8s v0.0.8 h1:soyY+9eq6koGX0VTk5M3jb+u7sGaA7+RTZXR4hIwVog=
 github.com/outscale/goutils/k8s v0.0.8/go.mod h1:oRXk88mFURs/rD/4DIV2uYbtMkr5ZQfvU7ZEQTox1Bs=
+github.com/outscale/goutils/k8s v0.0.9 h1:jf5+mVy9rrv3PP5l817pt69WdyLOq2RFtrLgwDetqJY=
+github.com/outscale/goutils/k8s v0.0.9/go.mod h1:oRXk88mFURs/rD/4DIV2uYbtMkr5ZQfvU7ZEQTox1Bs=
 github.com/outscale/goutils/sdk v0.0.13 h1:nas6T9GtwLruC0yhTzt6F/Nole7hsMKpNDcskIsAcfQ=
 github.com/outscale/goutils/sdk v0.0.13/go.mod h1:l00fzMXbT7jVtgW7GEY2EYXRObU0UpFEEmAS1GcTZQ0=
 github.com/outscale/goutils/sdk v0.0.15 h1:eOhDvk60uTbflBXmPqSD9mD/z4jYvt98pUzh1NhvPJc=
