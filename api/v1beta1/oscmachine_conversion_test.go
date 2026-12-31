@@ -90,6 +90,7 @@ func spokeSkipOscMachineUnused(in *infrastructurev1beta1.OscMachineSpec, c fuzz.
 	in.Node.Vm.ClusterName = ""
 	in.Node.Vm.Replica = 0
 	in.Node.Vm.SubnetName = ""
+	in.Node.Vm.SecurityGroupNames = nil
 
 	switch {
 	case len(in.Node.Vm.SubregionNames) == 0:

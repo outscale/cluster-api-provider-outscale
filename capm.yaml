@@ -1144,6 +1144,9 @@ spec:
                     description: Load credentials from this secret instead of the
                       env.
                     type: string
+                  namespace:
+                    description: Namespace of secret.
+                    type: string
                   profile:
                     description: Name of profile stored in file (unused when using
                       fromSecret, "default" by default).
@@ -1315,6 +1318,9 @@ spec:
                         fromSecret:
                           description: Load credentials from this secret instead of
                             the env.
+                          type: string
+                        namespace:
+                          description: Namespace of secret.
                           type: string
                         profile:
                           description: Name of profile stored in file (unused when
@@ -2818,6 +2824,9 @@ spec:
                             description: Load credentials from this secret instead
                               of the env.
                             type: string
+                          namespace:
+                            description: Namespace of secret.
+                            type: string
                           profile:
                             description: Name of profile stored in file (unused when
                               using fromSecret, "default" by default).
@@ -2994,6 +3003,9 @@ spec:
                                 fromSecret:
                                   description: Load credentials from this secret instead
                                     of the env.
+                                  type: string
+                                namespace:
+                                  description: Namespace of secret.
                                   type: string
                                 profile:
                                   description: Name of profile stored in file (unused
@@ -3973,15 +3985,6 @@ spec:
                   resourceId:
                     description: The resource id of the vm (not set anymore)
                     type: string
-                  securityGroupNames:
-                    description: The list of security groups to use (deprecated, use
-                      controlplane and/or worker roles on security groups)
-                    items:
-                      properties:
-                        name:
-                          type: string
-                      type: object
-                    type: array
                   subregions:
                     description: The subregions where the machines needs to be placed.
                       If empty, the subregions defined at cluster level will be used.
@@ -4834,15 +4837,6 @@ spec:
                           resourceId:
                             description: The resource id of the vm (not set anymore)
                             type: string
-                          securityGroupNames:
-                            description: The list of security groups to use (deprecated,
-                              use controlplane and/or worker roles on security groups)
-                            items:
-                              properties:
-                                name:
-                                  type: string
-                              type: object
-                            type: array
                           subregions:
                             description: The subregions where the machines needs to
                               be placed. If empty, the subregions defined at cluster

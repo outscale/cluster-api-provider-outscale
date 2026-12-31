@@ -98,7 +98,7 @@ func (r *OscMachineReconciler) reconcileVm(ctx context.Context, clusterScope *sc
 			infrastructurev1beta2.SubregionAnnotation: subnet.SubregionName,
 			infrastructurev1beta2.NetRangeAnnotation:  netSpec.IpRange,
 		})
-		securityGroups, err := clusterScope.GetSecurityGroupsFor(machineScope.GetVmSecurityGroups(), role)
+		securityGroups, err := clusterScope.GetSecurityGroupsFor(role)
 		if err != nil {
 			return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("cannot find securityGroup: %w", err)}
 		}

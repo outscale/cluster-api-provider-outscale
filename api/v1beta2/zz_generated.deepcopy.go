@@ -1274,11 +1274,6 @@ func (in *OscVm) DeepCopyInto(out *OscVm) {
 		*out = make([]OscPrivateIpElement, len(*in))
 		copy(*out, *in)
 	}
-	if in.SecurityGroupNames != nil {
-		in, out := &in.SecurityGroupNames, &out.SecurityGroupNames
-		*out = make([]OscSecurityGroupElement, len(*in))
-		copy(*out, *in)
-	}
 	if in.Tags != nil {
 		in, out := &in.Tags, &out.Tags
 		*out = make(map[string]string, len(*in))

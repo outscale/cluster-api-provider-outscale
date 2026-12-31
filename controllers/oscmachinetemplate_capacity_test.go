@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 var (
@@ -42,11 +41,6 @@ var (
 					Keypair:     "rke",
 					Subregions:  []infrastructurev1beta2.OscSubRegion{"eu-west-2a"},
 					Type:        "tinav3.c2r4p2",
-					SecurityGroupNames: []infrastructurev1beta2.OscSecurityGroupElement{
-						{
-							Name: "test-securitygroup",
-						},
-					},
 					PrivateIps: []infrastructurev1beta2.OscPrivateIpElement{
 						{
 							Name:      "test-privateip",
@@ -74,12 +68,10 @@ func SetupMachineTemplate(t *testing.T, name string, machineSpec infrastructurev
 	t.Logf("Validate to %s", name)
 
 	oscMachineTemplate := infrastructurev1beta2.OscMachineTemplate{
-		Spec: machineSpec,
-		ObjectMeta: metav1.ObjectMeta{
-			UID:       "uid",
-			Name:      "test-osc",
-			Namespace: "test-system",
-		},
+		Spec:      machineSpec,
+		UID:       "uid",
+		Name:      "test-osc",
+		Namespace: "test-system",
 	}
 
 	machineTemplateScope = &scope.MachineTemplateScope{

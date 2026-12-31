@@ -62,7 +62,7 @@ func (r *OscClusterReconciler) reconcileLoadBalancer(ctx context.Context, cluste
 		if err != nil {
 			return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("get subnet: %w", err)}
 		}
-		sgSpecs, err := clusterScope.GetSecurityGroupsFor(nil, infrastructurev1beta2.RoleLoadBalancer)
+		sgSpecs, err := clusterScope.GetSecurityGroupsFor(infrastructurev1beta2.RoleLoadBalancer)
 		if err != nil {
 			return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("find securityGroup: %w", err)}
 		}

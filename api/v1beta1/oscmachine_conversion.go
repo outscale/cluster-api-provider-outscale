@@ -27,11 +27,8 @@ func (src *OscMachineSpec) ConvertTo(dst *infrastructurev1beta2.OscMachineSpec) 
 			PublicIpPool:   srcNode.Vm.PublicIpPool,
 			Subregions:     lo.Map(srcNode.Vm.SubregionNames, func(s string, _ int) infrastructurev1beta2.OscSubRegion { return infrastructurev1beta2.OscSubRegion(s) }),
 			AllocationMode: infrastructurev1beta2.AllocationMode(srcNode.Vm.SubregionMode),
-			SecurityGroupNames: lo.Map(srcNode.Vm.SecurityGroupNames, func(src OscSecurityGroupElement, _ int) infrastructurev1beta2.OscSecurityGroupElement {
-				return infrastructurev1beta2.OscSecurityGroupElement(src)
-			}),
-			Tags:      srcNode.Vm.Tags,
-			Placement: infrastructurev1beta2.OscPlacement(srcNode.Vm.Placement),
+			Tags:           srcNode.Vm.Tags,
+			Placement:      infrastructurev1beta2.OscPlacement(srcNode.Vm.Placement),
 		},
 		Image: infrastructurev1beta2.OscImage{
 			ID:                 srcNode.Vm.ImageId,
@@ -93,12 +90,9 @@ func (dst *OscMachineSpec) ConvertFrom(src *infrastructurev1beta2.OscMachineSpec
 				PublicIp:      src.Vm.PublicIp,
 				PublicIpPool:  src.Vm.PublicIpPool,
 				SubregionMode: SubregionMode(src.Vm.AllocationMode),
-				SecurityGroupNames: lo.Map(src.Vm.SecurityGroupNames, func(src infrastructurev1beta2.OscSecurityGroupElement, _ int) OscSecurityGroupElement {
-					return OscSecurityGroupElement(src)
-				}),
-				Role:      OscRole(src.Role),
-				Tags:      src.Vm.Tags,
-				Placement: OscPlacement(src.Vm.Placement),
+				Role:          OscRole(src.Role),
+				Tags:          src.Vm.Tags,
+				Placement:     OscPlacement(src.Vm.Placement),
 			},
 			Volumes: lo.FilterMap(src.Volumes, func(src infrastructurev1beta2.OscVolume, _ int) (OscVolume, bool) {
 				if infrastructurev1beta2.IsRootVolume(src) {

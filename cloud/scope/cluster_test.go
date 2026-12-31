@@ -166,7 +166,7 @@ func TestClusterScope_GetSecurityGroupsFor(t *testing.T) {
 			OscCluster: &infrastructurev1beta2.OscCluster{},
 		}
 
-		sgs, err := clusterScope.GetSecurityGroupsFor(nil, tt.searchRole)
+		sgs, err := clusterScope.GetSecurityGroupsFor(tt.searchRole)
 		require.NoError(t, err)
 		require.Len(t, sgs, len(tt.expectNames))
 		for i, expectName := range tt.expectNames {

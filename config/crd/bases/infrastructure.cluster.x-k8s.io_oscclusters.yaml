@@ -1125,6 +1125,9 @@ spec:
                     description: Load credentials from this secret instead of the
                       env.
                     type: string
+                  namespace:
+                    description: Namespace of secret.
+                    type: string
                   profile:
                     description: Name of profile stored in file (unused when using
                       fromSecret, "default" by default).
@@ -1296,6 +1299,9 @@ spec:
                         fromSecret:
                           description: Load credentials from this secret instead of
                             the env.
+                          type: string
+                        namespace:
+                          description: Namespace of secret.
                           type: string
                         profile:
                           description: Name of profile stored in file (unused when

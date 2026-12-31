@@ -504,29 +504,8 @@ func (s *ClusterScope) getAutomaticSecurityGroups() []infrastructurev1beta2.OscS
 	return []infrastructurev1beta2.OscSecurityGroup{lb, worker, controlplane, node, bastion}
 }
 
-var ErrNoSecurityGroupFound = errors.New("no security group found")
-
-// getSecurityGroupsForNames returns the security group having names.
-func (s *ClusterScope) getSecurityGroupsForNames(names []infrastructurev1beta2.OscSecurityGroupElement) ([]infrastructurev1beta2.OscSecurityGroup, error) {
-	var sgs []infrastructurev1beta2.OscSecurityGroup
-LOOPNAMES:
-	for _, name := range names {
-		for _, spec := range s.GetSecurityGroups() {
-			if spec.Name == name.Name {
-				sgs = append(sgs, spec)
-				continue LOOPNAMES
-			}
-		}
-		return nil, ErrNoSecurityGroupFound
-	}
-	return sgs, nil
-}
-
 // GetSecurityGroupsFor returns the security groups having names or a role.
-func (s *ClusterScope) GetSecurityGroupsFor(names []infrastructurev1beta2.OscSecurityGroupElement, role infrastructurev1beta2.OscRole) ([]infrastructurev1beta2.OscSecurityGroup, error) {
-	if len(names) > 0 {
-		return s.getSecurityGroupsForNames(names)
-	}
+func (s *ClusterScope) GetSecurityGroupsFor(role infrastructurev1beta2.OscRole) ([]infrastructurev1beta2.OscSecurityGroup, error) {
 	var sgs []infrastructurev1beta2.OscSecurityGroup
 	for _, spec := range s.GetSecurityGroups() {
 		if spec.HasRole(role) {
@@ -586,17 +565,6 @@ func (s *ClusterScope) GetLoadBalancer() infrastructurev1beta2.OscLoadBalancer {
 	return lb
 }
 
-// GetSecurityGroupRule return slices of securityGroupRule asscociated with securityGroup Name
-func (s *ClusterScope) GetSecurityGroupRule(name string) []infrastructurev1beta2.OscSecurityGroupRule {
-	securityGroups := s.OscCluster.Spec.SecurityGroups
-	for _, securityGroup := range securityGroups {
-		if securityGroup.Name == name {
-			return securityGroup.SecurityGroupRules
-		}
-	}
-	return nil
-}
-
 func (s *ClusterScope) GetKeypair() *infrastructurev1beta2.OscKeypair {
 	skp := s.GetSpec().Keypair
 	if skp == nil || skp.SecretName != "" {
@@ -610,21 +578,6 @@ func (s *ClusterScope) GetKeypair() *infrastructurev1beta2.OscKeypair {
 // SetControlPlaneEndpoint set controlPlane endpoint
 func (s *ClusterScope) SetControlPlaneEndpoint(apiEndpoint clusterv1.APIEndpoint) {
 	s.OscCluster.Spec.ControlPlaneEndpoint = apiEndpoint
-}
-
-// GetControlPlaneEndpoint get controlPlane endpoint
-func (s *ClusterScope) GetControlPlaneEndpoint() clusterv1.APIEndpoint {
-	return s.OscCluster.Spec.ControlPlaneEndpoint
-}
-
-// GetControlPlaneEndpointHost get controlPlane endpoint host
-func (s *ClusterScope) GetControlPlaneEndpointHost() string {
-	return s.OscCluster.Spec.ControlPlaneEndpoint.Host
-}
-
-// GetControlPlaneEndpointPort get controlPlane endpoint port
-func (s *ClusterScope) GetControlPlaneEndpointPort() int32 {
-	return s.OscCluster.Spec.ControlPlaneEndpoint.Port
 }
 
 // SetReady set the ready status of the cluster
