@@ -654,15 +654,6 @@ spec:
                           resourceId:
                             description: The resource id of the vm (not set anymore)
                             type: string
-                          securityGroupNames:
-                            description: The list of security groups to use (deprecated,
-                              use controlplane and/or worker roles on security groups)
-                            items:
-                              properties:
-                                name:
-                                  type: string
-                              type: object
-                            type: array
                           subregions:
                             description: The subregions where the machines needs to
                               be placed. If empty, the subregions defined at cluster

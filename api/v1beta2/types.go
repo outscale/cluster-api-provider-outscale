@@ -581,8 +581,6 @@ type OscVm struct {
 	// +optional
 	AllocationMode AllocationMode        `json:"allocationMode,omitempty"`
 	PrivateIps     []OscPrivateIpElement `json:"privateIps,omitempty"`
-	// The list of security groups to use (deprecated, use controlplane and/or worker roles on security groups)
-	SecurityGroupNames []OscSecurityGroupElement `json:"securityGroupNames,omitempty"`
 	// The resource id of the vm (not set anymore)
 	ResourceId string `json:"resourceId,omitempty"`
 	// Tags to add to the VM.

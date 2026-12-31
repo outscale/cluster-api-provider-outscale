@@ -37,6 +37,7 @@ import (
 )
 
 func runClusterTest(t *testing.T, tc testcase) {
+	t.Helper()
 	stdr.SetVerbosity(5)
 	ctrl.SetLogger(stdr.New(log.New(os.Stdout, "", log.Lshortfile)))
 	c, oc := loadClusterSpecs(t, tc.clusterSpec, tc.clusterBaseSpec)

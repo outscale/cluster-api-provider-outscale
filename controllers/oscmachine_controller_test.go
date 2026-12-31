@@ -6,7 +6,6 @@ SPDX-License-Identifier: BSD-3-Clause
 package controllers_test
 
 import (
-	"context"
 	"testing"
 
 	infrastructurev1beta1 "github.com/outscale/cluster-api-provider-outscale/api/v1beta1"
@@ -31,6 +30,7 @@ import (
 )
 
 func runMachineTest(t *testing.T, tc testcase) {
+	t.Helper()
 	c, oc := loadClusterSpecs(t, tc.clusterSpec, tc.clusterBaseSpec)
 	m, om := loadMachineSpecs(t, tc.machineSpec, tc.machineBaseSpec, oc.Name)
 	for _, fn := range tc.machinePatches {
@@ -72,7 +72,7 @@ func runMachineTest(t *testing.T, tc testcase) {
 		for _, fn := range step.mockFuncs {
 			fn(cs)
 		}
-		res, err := rec.Reconcile(context.TODO(), controllerruntime.Request{NamespacedName: nsn})
+		res, err := rec.Reconcile(t.Context(), controllerruntime.Request{NamespacedName: nsn})
 		if step.hasError {
 			require.Error(t, err)
 			assert.Zero(t, res)
@@ -81,7 +81,7 @@ func runMachineTest(t *testing.T, tc testcase) {
 			assert.Equal(t, step.requeue, res.RequeueAfter > 0 || res.Requeue, "requeued")
 		}
 		var out infrastructurev1beta2.OscMachine
-		err = client.Get(context.TODO(), nsn, &out)
+		err = client.Get(t.Context(), nsn, &out)
 		switch {
 		case step.assertDeleted:
 			require.True(t, apierrors.IsNotFound(err), "resource must have been deleted")

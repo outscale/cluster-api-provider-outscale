@@ -153,7 +153,7 @@ func (r *OscClusterReconciler) reconcileBastion(ctx context.Context, clusterScop
 		privateIps = append(privateIps, privateIp)
 	}
 
-	bastionSecurityGroups, err := clusterScope.GetSecurityGroupsFor(bastionSpec.SecurityGroupNames, infrastructurev1beta2.RoleBastion)
+	bastionSecurityGroups, err := clusterScope.GetSecurityGroupsFor(infrastructurev1beta2.RoleBastion)
 	if err != nil {
 		return Result{Status: ResultStatusNotOK, Error: fmt.Errorf("no securityGroup found: %w", err)}
 	}

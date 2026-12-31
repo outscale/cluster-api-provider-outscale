@@ -125,11 +125,6 @@ func (m *MachineScope) GetVmPrivateIps() []infrastructurev1beta2.OscPrivateIpEle
 	return m.GetVm().PrivateIps
 }
 
-// GetVmSecurityGroups returns the VM securityGroups
-func (m *MachineScope) GetVmSecurityGroups() []infrastructurev1beta2.OscSecurityGroupElement {
-	return m.GetVm().SecurityGroupNames
-}
-
 // GetPlacement returns the VM placement constraints.
 func (m *MachineScope) GetPlacement() infrastructurev1beta2.OscPlacement {
 	repulse := m.GetVm().Placement
@@ -157,14 +152,6 @@ func (m *MachineScope) IsControlPlane() bool {
 // GetSpec return the OscMachine spec
 func (m *MachineScope) GetSpec() *infrastructurev1beta2.OscMachineSpec {
 	return &m.OscMachine.Spec
-}
-
-// GetRole return the role
-func (m *MachineScope) GetRole() string {
-	if m.IsControlPlane() {
-		return infrastructurev1beta2.APIServerRoleTagValue
-	}
-	return infrastructurev1beta2.NodeRoleTagValue
 }
 
 // GetProviderID return the providerID
@@ -232,14 +219,6 @@ func (m *MachineScope) SetAddresses(addrs []corev1.NodeAddress) {
 // SetFailureDomain set failure domain.
 func (m *MachineScope) SetFailureDomain(subregion string) {
 	m.OscMachine.Status.FailureDomain = &subregion
-}
-
-// SetNet set the net ipRange.
-func (m *MachineScope) SetNet(ipRange string) {
-	if m.OscMachine.Annotations == nil {
-		m.OscMachine.Annotations = map[string]string{}
-	}
-	m.OscMachine.Annotations[infrastructurev1beta2.NetRangeAnnotation] = ipRange
 }
 
 // GetResources returns the resource list from the OscCluster status.
